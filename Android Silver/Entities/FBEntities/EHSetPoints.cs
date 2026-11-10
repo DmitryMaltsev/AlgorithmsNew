@@ -25,5 +25,6 @@ namespace Android_Silver.Entities.FBEntities
         public int IReg;
         public int DReg;
         public int BlowDownTime;
+        public byte ThermostatAlarmCounter;
     }
 }

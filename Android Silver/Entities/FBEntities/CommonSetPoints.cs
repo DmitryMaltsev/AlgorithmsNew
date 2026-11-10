@@ -32,6 +32,7 @@ namespace Android_Silver.Entities.FBEntities
         public IntValue RoomSPPReg;
         public IntValue RoomSPIReg;
         public IntValue RoomSPDReg;
+        public IntValue TestSP;
         public CommonSetPoints()
         {
             SPTempMaxCh = new FloatValue(0,100,1);
@@ -45,6 +46,7 @@ namespace Android_Silver.Entities.FBEntities
             RoomSPIReg = new IntValue(0, 10_000);
             RoomSPDReg = new IntValue(0, 10_000);
             SPTempR = new FloatValue(0, 100, 1);
+            TestSP = new IntValue(0, 10_000);
         }
     }
 }

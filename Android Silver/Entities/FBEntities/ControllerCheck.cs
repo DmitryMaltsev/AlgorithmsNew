@@ -193,10 +193,10 @@ namespace Android_Silver.Entities.FBEntities
             EHPower = new IntValue(0, 100);
             ET1 = new FloatValue(0, 10, 1);
             ET2 = new FloatValue(0, 10, 1);
-            AR1 = new FloatValue(0, 10, 1);
-            AR2 = new FloatValue(0, 10, 1);
-            AR3 = new FloatValue(0, 10, 1);
-            AR4 = new FloatValue(0, 10, 1);
+            AR1 = new FloatValue(0, 11, 1);
+            AR2 = new FloatValue(0, 11, 1);
+            AR3 = new FloatValue(0, 11, 1);
+            AR4 = new FloatValue(0, 11, 1);
         }
 
         public void GetOverrides()

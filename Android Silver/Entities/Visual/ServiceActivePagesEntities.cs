@@ -502,9 +502,9 @@ namespace Android_Silver.Entities.Visual
                         _menusEntities.StartMenuCollection[0].StrSetsCollection[5].CPickVal = _fbs.CEConfig.AR2;
                         _menusEntities.StartMenuCollection[0].StrSetsCollection[6].CPickVal = _fbs.CEConfig.AR3;
                         _menusEntities.StartMenuCollection[0].StrSetsCollection[7].CPickVal = _fbs.CEConfig.EHeaterConfig;
-                        _menusEntities.StartMenuCollection[0].StrSetsCollection[8].CPickVal = _fbs.CEConfig.ThermostatAlarmConfig;
-                        _menusEntities.StartMenuCollection[0].StrSetsCollection[9].CPickVal = _fbs.CEConfig.Recup;
-                        _menusEntities.StartMenuCollection[0].StrSetsCollection[10].CPickVal = _fbs.CEConfig.FanExhaustConfig;
+                        _menusEntities.StartMenuCollection[0].StrSetsCollection[8].CPickVal = _fbs.CEConfig.Recup;
+                        _menusEntities.StartMenuCollection[0].StrSetsCollection[9].CPickVal = _fbs.CEConfig.FanExhaustConfig;
+                        _menusEntities.StartMenuCollection[0].StrSetsCollection[10].CPickVal = _fbs.CEConfig.ThermostatAlarmConfig;
                         _menusEntities.Title = _menusEntities.StartMenuCollection[0].Name;
                         _menusEntities.GenerateInterfaceTable(0);
                         IsConfigPage = true;
@@ -791,6 +791,8 @@ namespace Android_Silver.Entities.Visual
                         _menusEntities.StartMenuCollection[5].StrSetsCollection[3].CValString = _fbs.CEHSetPoints.DReg.ToString();
                         _menusEntities.StartMenuCollection[5].StrSetsCollection[4].CVal = _fbs.CEHSetPoints.BlowDownTime;
                         _menusEntities.StartMenuCollection[5].StrSetsCollection[4].CValString = _fbs.CEHSetPoints.BlowDownTime.ToString();
+                        _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CVal = _fbs.CEHSetPoints.ThermostatAlarmCounter;
+                        _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CValString = _fbs.CEHSetPoints.ThermostatAlarmCounter.ToString();
                         _menusEntities.GenerateInterfaceTable(5);
                         IsEHSettingsPage = true;
                         IsFBSettingsPage = true;

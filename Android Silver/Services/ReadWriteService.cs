@@ -1129,10 +1129,18 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 14 || startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 14 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CCommonSetPoints.RoomSPDReg, value, ref startIndex);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 14 || startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 15 + _menusEntities.WriteOffset)
+            {
+                GetIntValueResult(_fbs.CCommonSetPoints.TestSP, value, ref startIndex);
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_COMMON_SETTINGS_ADDR + 14 && startAddr < _menusEntities.ETH_DAMPER_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1267,10 +1275,12 @@ namespace Android_Silver.Services
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 if (buffer <= 90)
                     _fbs.CDamperSetPoints.ServoDampers[3].OpenAngle = buffer;
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_DAMPER_SETTINGS_ADDR + 18 && startAddr < _menusEntities.ETH_FAN_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1349,10 +1359,12 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 11 || startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 11 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CFans.EffFanTempSP, value, ref startIndex);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_FAN_SETTINGS_ADDR + 11 && startAddr < _menusEntities.ETH_WH_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1448,10 +1460,12 @@ namespace Android_Silver.Services
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 if (buffer <= 1)
                     _fbs.CWHSetPoints.IsSummerTestPump = buffer;
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_WH_SETTINGS_ADDR + 15 && startAddr < _menusEntities.ETH_EH_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1485,12 +1499,26 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CEHSetPoints.BlowDownTime = buffer;
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
                 return startIndex;
             }
+            if (startAddr == _menusEntities.ETH_EH_SETTINGS_ADDR + 5 || startAddr == _menusEntities.ETH_EH_SETTINGS_ADDR + 5 + _menusEntities.WriteOffset)
+            {
+                ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
+                _fbs.CEHSetPoints.ThermostatAlarmCounter = (byte)buffer;
+                if (_menusEntities.StartMenuCollection.Count > 8 && _servActivePageEntities.LastActivePageState == SActivePageState.EHSettingsPage)
+                {
+                    _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CVal = _fbs.CEHSetPoints.ThermostatAlarmCounter;
+                    _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CValString = _fbs.CEHSetPoints.ThermostatAlarmCounter.ToString();
+                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_EH_SETTINGS_ADDR + 5 && startAddr < _menusEntities.ETH_FREON_SETTINGS_ADDR)
+            {
+                startIndex += 2;
+                return startIndex;
+            }
+
             #endregion
 
             #region Фреоновый охладитель
@@ -1528,10 +1556,12 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CFreonCoolerSP.Hyst = buffer;
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_FREON_SETTINGS_ADDR + 5 && startAddr < _menusEntities.ETH_HUM_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1571,10 +1601,12 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CHumiditySP.Hyst = buffer;
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_HUM_SETTINGS_ADDR + 5 && startAddr < _menusEntities.ETH_RECUP_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1638,16 +1670,18 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 10 || startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 10 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CRecup.TempD, value, ref startIndex);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
 
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 11 || startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 11 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CRecup.RecInMeasureTrh, value, ref startIndex);
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_RECUP_SETTINGS_ADDR + 11 && startAddr < _menusEntities.ETH_SENS_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1675,11 +1709,13 @@ namespace Android_Silver.Services
             }
             if (startAddr == _menusEntities.ETH_SENS_SETTINGS_ADDR + 4 || startAddr == _menusEntities.ETH_SENS_SETTINGS_ADDR + 4 + _menusEntities.WriteOffset)
             {
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
                 GetFloatValueResult(_fbs.CSensors.ReturnTemp.Correction, value, ref startIndex);
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_SENS_SETTINGS_ADDR + 4 && startAddr < _menusEntities.ETH_CONFIG_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1760,18 +1796,18 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 8 || startAddr == _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 8 + _menusEntities.WriteOffset)
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
-                if (buffer >= 0 && buffer <= 1)
+                if (buffer >= 0 && buffer <= 3)
                 {
-                    _fbs.CEConfig.ThermostatAlarmConfig = buffer;
+                    _fbs.CEConfig.Recup = buffer;
                 }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 9 || startAddr == _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 9 + _menusEntities.WriteOffset)
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
-                if (buffer >= 0 && buffer <= 3)
+                if (buffer >= 0 && buffer <= 1)
                 {
-                    _fbs.CEConfig.Recup = buffer;
+                    _fbs.CEConfig.FanExhaustConfig = buffer;
                 }
                 return startIndex;
             }
@@ -1780,12 +1816,14 @@ namespace Android_Silver.Services
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 if (buffer >= 0 && buffer <= 1)
                 {
-                    _fbs.CEConfig.FanExhaustConfig = buffer;
+                    _fbs.CEConfig.ThermostatAlarmConfig = buffer;
                 }
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 10 && startAddr < _menusEntities.ETH_THM_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -1814,8 +1852,6 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 4 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 4 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CSensors.TempC2.Value, value, ref startIndex);
-
-
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 5 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 5 + _menusEntities.WriteOffset)
@@ -1915,10 +1951,12 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 19 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 19 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.ThmSps.ColdDeltaMax, value, ref startIndex);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_THM_SETTINGS_ADDR + 19 && startAddr < _menusEntities.ETH_MBRECUP_SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -2051,7 +2089,11 @@ namespace Android_Silver.Services
                 }
                 return startIndex;
             }
-
+            if (startAddr > _menusEntities.ETH_MBRECUP_SETTINGS_ADDR + 13 && startAddr < _menusEntities.ETH_SPECMODE_SETTINGS_ADDR)
+            {
+                startIndex += 2;
+                return startIndex;
+            }
             #endregion
 
             #region Спецрежим
@@ -2109,14 +2151,12 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_SPECMODE_SETTINGS_ADDR + 7 || startAddr == _menusEntities.ETH_SPECMODE_SETTINGS_ADDR + 7 + _menusEntities.WriteOffset)
             {
                 _modesEntities.Mode1ValuesList[6].ThreshPerc.Value = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_SPECMODE_SETTINGS_ADDR + 7 && startAddr < _menusEntities.ETH_CALIBRATE_THM_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
@@ -2398,6 +2438,11 @@ namespace Android_Silver.Services
                 }
                 return startIndex;
             }
+            if (startAddr > _menusEntities.ETH_CALIBRATE_THM_ADDR + 33 && startAddr < _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR)
+            {
+                startIndex += 2;
+                return startIndex;
+            }
             #endregion
 
             #region Профили рекуператора
@@ -2600,15 +2645,18 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CRecup.RecProfiles[9].Ki, value, ref startIndex);
-                if (_servActivePageEntities.IsLoadingPage)
-                {
-                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
-                }
+
+                return startIndex;
+            }
+            if (startAddr > _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 && startAddr < _menusEntities.ETH_MB2SETTINGS_ADDR)
+            {
+                startIndex += 2;
                 return startIndex;
             }
             #endregion
+
             #region Настройки модбас
-            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + _menusEntities.WriteOffset)
+            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR || startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + _menusEntities.WriteOffset)
             {
 
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
@@ -2618,7 +2666,7 @@ namespace Android_Silver.Services
                 }
                 return startIndex;
             }
-            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 1 || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + _menusEntities.WriteOffset + 1)
+            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 1 || startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + _menusEntities.WriteOffset + 1)
             {
 
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
@@ -2628,7 +2676,7 @@ namespace Android_Silver.Services
                 }
                 return startIndex;
             }
-            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 2 || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + _menusEntities.WriteOffset + 2)
+            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 2 || startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + _menusEntities.WriteOffset + 2)
             {
 
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
@@ -2638,7 +2686,7 @@ namespace Android_Silver.Services
                 }
                 return startIndex;
             }
-            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 3 || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + _menusEntities.WriteOffset + 3)
+            if (startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + 3 || startAddr == _menusEntities.ETH_MB2SETTINGS_ADDR + _menusEntities.WriteOffset + 3)
             {
 
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
@@ -2646,10 +2694,19 @@ namespace Android_Silver.Services
                 {
                     _fbs.CMb2Settings.StpBits = (byte)buffer;
                 }
+                if (_servActivePageEntities.IsLoadingPage)
+                {
+                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
+                }
                 return startIndex;
             }
-
+            if (startAddr > _menusEntities.ETH_MB2SETTINGS_ADDR + 3 && startAddr < _menusEntities.ETH_CONTROLLER_CHECK_ADDR)
+            {
+                startIndex += 2;
+                return startIndex;
+            }
             #endregion
+
             #region Проверка контроллера
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + _menusEntities.WriteOffset)
             {

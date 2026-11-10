@@ -3,6 +3,7 @@ using Android_Silver.Entities.FBEntities;
 using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.Services;
+
 using System.Globalization;
 using System.Windows.Input;
 
@@ -349,9 +350,11 @@ namespace Android_Silver.ViewModels
                     }
                     break;
             }
-            CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
+            if (CActivePagesEntities.LastActivePageState != SActivePageState.ControllerCheckPage)
+                CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
+            else
+                CActivePagesEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
         }
-
         public void SendMItemSettings(MItem mItem)
         {
             if (mItem.StrSetsCollection.Count > 0)

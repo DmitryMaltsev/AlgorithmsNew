@@ -229,16 +229,16 @@ namespace Android_Silver.Entities.Visual.Menus
             sSet = new StrSet(0, 20, "Аналоговый вход 0-10В AR3", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
             strSets.Add(sSet);
             pickVals = new List<string>() { "Нет", "1 ступень", "2 ступени" };
-            sSet = new StrSet(0, 1, "Эл. калорифер в работе", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
-            strSets.Add(sSet);
-            pickVals = new List<string>() { "Нет", "Да" };
-            sSet = new StrSet(0, 1, "Наличие предаварийного термостата", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
+            sSet = new StrSet(0, 2, "Эл. калорифер в работе", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
             strSets.Add(sSet);
             pickVals = new List<string>() { "Нет", "Драйвер", "Modbus", "MB1+MB2" };
             sSet = new StrSet(0, 3, "Рекуператор", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
             strSets.Add(sSet);
             pickVals = new List<string>() { "Нет", "Да" };
             sSet = new StrSet(0, 1, "Наличие вытяжного вентилятора", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
+            strSets.Add(sSet);
+            pickVals = new List<string>() { "Нет", "Да" };
+            sSet = new StrSet(0, 1, "Наличие предаварийного термостата", isVisible: true, pickerIsVisible: true, entryIsVisible: false, isEnabled: true, valScale: 0, pickVals);
             strSets.Add(sSet);
             StartMenuCollection[0].StrSetsCollection = strSets;
             #endregion
@@ -407,6 +407,8 @@ namespace Android_Silver.Entities.Visual.Menus
             sSet = new StrSet(0, PidMaxVal, "D коэф. регулятора", isVisible: true, pickerIsVisible: false, entryIsVisible: true, isEnabled: true, valScale: 0, pickVals, false);
             strSets.Add(sSet);
             sSet = new StrSet(0, 65535, "Время продувки, сек", isVisible: true, pickerIsVisible: false, entryIsVisible: true, isEnabled: true, valScale: 0, pickVals, false);
+            strSets.Add(sSet);
+            sSet = new StrSet(0, 255, "Счетчик ошибок термостата", isVisible: true, pickerIsVisible: false, entryIsVisible: true, isEnabled: false, valScale: 0, pickVals, false);
             strSets.Add(sSet);
             StartMenuCollection[5].StrSetsCollection = strSets;
             #endregion

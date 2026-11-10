@@ -50,9 +50,11 @@ namespace Android_Silver
                 _ethernetEntities.PagesTab = 1;
             Element view = Routing.GetOrCreateContent("servicePage");
             ServicePageViewModel spViewModel = view.BindingContext as ServicePageViewModel;
+           
             if (spViewModel != null)
             {
                 spViewModel.SetActivePageIfNeed();
+               
             }
         }
 

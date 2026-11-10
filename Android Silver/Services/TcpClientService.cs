@@ -6,6 +6,8 @@ using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.ViewModels;
 
+using Microsoft.Maui.Controls;
+
 using System.Net.Sockets;
 using System.Text;
 
@@ -145,17 +147,20 @@ namespace Android_Silver.Services
                          //Процесс отправки/получения байт
                          if (SendCommand(messToClient))
                          {
-                             _ethernetEntities.SystemMessage = "Успешная передача данных";
+                             _ethernetEntities.SystemMessage = "Успешная передача данных " + ResieveCounter;
                          }
                          else
                          {
-                             _ethernetEntities.SystemMessage = "Данные уже передаются";
+                             //  _ethernetEntities.SystemMessage = "Данные уже передаются";
                          }
                          Thread.Sleep(100);
                      }
                  }
              });
         }
+
+
+
 
         bool IsModbusDataRight(byte[] data, int length)
         {
@@ -186,8 +191,6 @@ namespace Android_Silver.Services
             return crc;
         }
 
-
-
         private void GetMessagesState()
         {
             //Условие при котором мы определям, что мы находимся на странице календаря или переходим на нее.
@@ -210,15 +213,17 @@ namespace Android_Silver.Services
                     _ethernetEntities.CMessageState = MessageStates.ControllerCheck;
                 }
                 else
-                if (_ethernetEntities.CMessageState != MessageStates.ServiceMessage1)
-                {
-                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage1;
-                }
-                else
                 if (_ethernetEntities.CMessageState == MessageStates.ServiceMessage1)
                 {
                     _ethernetEntities.CMessageState = MessageStates.ServiceMessage2;
                 }
+                else
+                if (_ethernetEntities.CMessageState == MessageStates.ServiceMessage2)
+                {
+                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage3;
+                }
+                else
+                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage1;
             }
             if (_ethernetEntities.PagesTab == 2)
             {
@@ -251,18 +256,21 @@ namespace Android_Silver.Services
                         break;
                     case MessageStates.ServiceMessage1:
                         {
-                            //1 44 126
-                            _readValuesArr = new byte[] { 1, 3, 1, 44, 1, 24 };
-                            //messToClient = "0300,126\r\n";
-                            //messToClient = "300,050\r\n";
+                            //1, 44, 1, 24
+                            _readValuesArr = new byte[] { 1, 3, 1, 44, 0, 250 };
+
                         }
                         break;
                     case MessageStates.ServiceMessage2:
                         {
-                            //1 170 121
-                            _readValuesArr = new byte[] { 1, 3, 2, 68, 0, 252 };
-                            //messToClient = "0426,137\r\n";
-                            //messToClient = "300,050\r\n";
+                            //_readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
+                            _readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
+                        }
+                        break;
+                    case MessageStates.ServiceMessage3:
+                        {
+                            // _readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
+                            _readValuesArr = new byte[] { 1, 3, 3, 32, 0, 32 };
                         }
                         break;
                     case MessageStates.ControllerCheck:
@@ -276,7 +284,7 @@ namespace Android_Silver.Services
                             for (int i = 0; i < _fbs.CUpdater.UseCharData.GetLength(1); i++)
                             {
                                 messToClient += _fbs.CUpdater.UseCharData[_fbs.CUpdater.CurrentPacket - 1, i];
-                                
+
                             }
                             messToClient += "\r\n";
                         }
@@ -288,16 +296,22 @@ namespace Android_Silver.Services
                             if (_mqttEntitty.Tag == 1)
                             {
                                 messToClient = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + ","
-                                    + _mqttEntitty.port + "," + _mqttEntitty.user + "," + _mqttEntitty.password;
+                                    + _mqttEntitty.port;
                                 byte[] bytes = System.Text.Encoding.ASCII.GetBytes(messToClient);
                                 byte result = _mathService.CalculateChecksum(bytes);
+                                _mqttEntitty.CRC = result;
                                 char[] crcChar = _mathService.GetHexCharsFromByte(result);
-                                messToClient +=","+crcChar[0]+crcChar[1]+"\r\n";
+                                messToClient += "," + crcChar[0] + crcChar[1] + "\r\n";
                             }
                             else
                             if (_mqttEntitty.Tag == 2)
                             {
-                                messToClient = _mqttEntitty.Tag.ToString() + "\r\n";
+                                messToClient = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.user + "," + _mqttEntitty.password;
+                                byte[] bytes = System.Text.Encoding.ASCII.GetBytes(messToClient);
+                                byte result = _mathService.CalculateChecksum(bytes);
+                                _mqttEntitty.CRC = result;
+                                char[] crcChar = _mathService.GetHexCharsFromByte(result);
+                                messToClient += "," + crcChar[0] + crcChar[1] + "\r\n";
                             }
                         }
                         break;
@@ -407,19 +421,22 @@ namespace Android_Silver.Services
                         byte[] respData = new byte[2200];
 
                         int sBytes = _stream.Read(respData, 0, respData.Length);
+                        while (_stream.DataAvailable) { }
+                        ;
 
-                        string result = string.Empty;
-                        do
-                        {
-                            result += (Encoding.ASCII.GetString(respData, 0, sBytes));
-                        }
-                        while (_stream.DataAvailable);
+                        //do
+                        //{
+                        string result = (Encoding.ASCII.GetString(respData, 0, sBytes));
+                        //}
+                        //while (_stream.DataAvailable);
 
                         //Парсинг ответа
                         if (_mqttEntitty.Tag == 1)
                         {
+
                             string responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + "," + _mqttEntitty.port + ","
-                                                + _mqttEntitty.user + "," + _mqttEntitty.password + "\r\n\r\n";
+                                                                                            + _mqttEntitty.CRC.ToString("X") + "\r\n\r\n";
+                            //ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
                             if (result == responseCheck)
                             {
                                 _mqttEntitty.Tag = 2;
@@ -428,112 +445,113 @@ namespace Android_Silver.Services
                         else
                         if (_mqttEntitty.Tag == 2)
                         {
-                            var result2 = result.Split(',');
-                            if (result2[0] == "\u0002")
+                            string responseCheck = _mqttEntitty.Tag.ToString() + ","
+                                                + _mqttEntitty.user + "," + _mqttEntitty.password + "," + _mqttEntitty.CRC.ToString("X") + "\r\n\r\n";
+                            //ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
+
+                            if (result == responseCheck)
                             {
-                                if (result2[1] == "OK\r\n\0")
-                                {
-                                    _mqttEntitty.Tag = 1;
-                                    // _mqttEntitty.MQTTInited = 0;
-                                }
+                                _mqttEntitty.Tag = 1;
                             }
                         }
+                        IsSending = false;
                     }
+                    else
+                    {
+                        //Запись в контроллер
+                        if (WriteValuesList.Count > 0)
+                        {
+                            byte[] buffer = new byte[8 + (WriteValuesList.Count - 1) * 2];
+                            buffer[0] = 1;
+                            buffer[1] = 16;
+                            //Начальный регистр
+                            buffer[2] = (byte)(WriteValuesList[0] >> 8);
+                            buffer[3] = (byte)(WriteValuesList[0]);
+                            //Количество регистров
+                            buffer[4] = (byte)((WriteValuesList.Count - 1) >> 8);
+                            buffer[5] = (byte)(WriteValuesList.Count - 1);
+                            byte addressIndex = 6;
+                            for (int i = 1; i < WriteValuesList.Count; i++)
+                            {
+                                buffer[addressIndex++] = (byte)(WriteValuesList[i] >> 8);
+                                buffer[addressIndex++] = (byte)(WriteValuesList[i]);
+                            }
+                            ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
+                            buffer[buffer.Length - 2] = (byte)(crc & 0xff);
+                            buffer[buffer.Length - 1] = (byte)(crc >> 8);
+                            _stream.Write(buffer, 0, buffer.Length);
+                        }
                         else
                         {
-                            //Запись в контроллер
-                            if (WriteValuesList.Count > 0)
+                            //Чтение из контроллера
+                            ushort crc = GetCRC(_readValuesArr, (ushort)_readValuesArr.Length);
+                            byte[] sendData = new byte[_readValuesArr.Length + 2];
+                            for (int i = 0; i < _readValuesArr.Length; i++)
                             {
-                                byte[] buffer = new byte[8 + (WriteValuesList.Count - 1) * 2];
-
-                                buffer[0] = 1;
-                                buffer[1] = 16;
-                                //Начальный регистр
-                                buffer[2] = (byte)(WriteValuesList[0] >> 8);
-                                buffer[3] = (byte)(WriteValuesList[0]);
-                                //Количество регистров
-                                buffer[4] = (byte)((WriteValuesList.Count - 1) >> 8);
-                                buffer[5] = (byte)(WriteValuesList.Count - 1);
-                                byte addressIndex = 6;
-                                for (int i = 1; i < WriteValuesList.Count; i++)
-                                {
-                                    buffer[addressIndex++] = (byte)(WriteValuesList[i] >> 8);
-                                    buffer[addressIndex++] = (byte)(WriteValuesList[i]);
-                                }
-                                ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
-                                buffer[buffer.Length - 2] = (byte)(crc & 0xff);
-                                buffer[buffer.Length - 1] = (byte)(crc >> 8);
-                                _stream.Write(buffer, 0, buffer.Length);
+                                sendData[i] = _readValuesArr[i];
                             }
-                            else
+                            sendData[sendData.Length - 2] = (byte)(crc & 0xff);
+                            sendData[sendData.Length - 1] = (byte)(crc >> 8);
+                            _stream.Write(sendData, 0, sendData.Length);
+                        }
+                        //Принятие после отправленного пакета
+                        byte[] data = new byte[2200];
+                        int bytes = _stream.Read(data, 0, data.Length);
+                        while (_stream.DataAvailable) { }
+                        ;
+                        if (IsModbusDataRight(data, (ushort)(bytes)))
+                        {
+                            byte func = data[1];
+                            ushort addr1 = (ushort)(data[2] << 8);
+                            ushort addr2 = data[3];
+                            startAddress = (ushort)(data[2] << 8 | data[3]); //(ushort)(addr1 | addr2);//(ushort)(data[2] << 8) | (ushort)(data[3]);
+                            ushort regsCount = (ushort)(data[4] << 8 | data[5]);
+                            if (func == 3)
                             {
-                                //Чтение из контроллера
-                                ushort crc = GetCRC(_readValuesArr, (ushort)_readValuesArr.Length);
-                                byte[] sendData = new byte[_readValuesArr.Length + 2];
-                                for (int i = 0; i < _readValuesArr.Length; i++)
+                                ushort bufferLength = 6;
+                                for (ushort i = startAddress; i < startAddress + regsCount; i++)
                                 {
-                                    sendData[i] = _readValuesArr[i];
-                                }
-                                sendData[sendData.Length - 2] = (byte)(crc & 0xff);
-                                sendData[sendData.Length - 1] = (byte)(crc >> 8);
-                                _stream.Write(sendData, 0, sendData.Length);
-                            }
-                            //Принятие после отправленного пакета
-                            byte[] data = new byte[2200];
-                            int bytes = _stream.Read(data, 0, data.Length);
-                            while (_stream.DataAvailable) { }
-                            ;
-                            if (IsModbusDataRight(data, (ushort)(bytes)))
-                            {
-                                byte func = data[1];
-                                ushort addr1 = (ushort)(data[2] << 8);
-                                ushort addr2 = data[3];
-                                startAddress = (ushort)(data[2] << 8 | data[3]); //(ushort)(addr1 | addr2);//(ushort)(data[2] << 8) | (ushort)(data[3]);
-                                ushort regsCount = (ushort)(data[4] << 8 | data[5]);
-                                if (func == 3)
-                                {
-                                    ushort bufferLength = 6;
-                                    for (ushort i = startAddress; i < startAddress + regsCount; i++)
-                                    {
-                                        bufferLength = _readWriteService.EthernetData_Read(data, i, bufferLength, func);
-                                    }
-                                }
-                                else if (func == 16)
-                                {
-                                    int addrCount = WriteValuesList.Count - 1;
-                                    data = new byte[addrCount * 2];
-                                    int index = 0;
-                                    for (int j = 1; j < WriteValuesList.Count; j++)
-                                    {
-                                        data[index++] = (byte)(WriteValuesList[j] >> 8);
-                                        data[index++] = (byte)WriteValuesList[j];
-                                    }
-                                    ushort startIndex = 0;
-                                    for (ushort i = startAddress; i < startAddress + addrCount; i++)
-                                    {
-                                        startIndex = _readWriteService.EthernetData_Read(data, i + _menusEntities.WriteOffset, startIndex, func);
-                                    }
-                                    WriteValuesList.Clear();
+                                    bufferLength = _readWriteService.EthernetData_Read(data, i, bufferLength, func);
                                 }
                             }
-                            else
+                            else if (func == 16)
                             {
-                                IsSending = false;
-                                ResieveCounter += 1;
-                                return false;
+                                int addrCount = WriteValuesList.Count - 1;
+                                data = new byte[addrCount * 2];
+                                int index = 0;
+                                for (int j = 1; j < WriteValuesList.Count; j++)
+                                {
+                                    data[index++] = (byte)(WriteValuesList[j] >> 8);
+                                    data[index++] = (byte)WriteValuesList[j];
+                                }
+                                ushort startIndex = 0;
+                                for (ushort i = startAddress; i < startAddress + addrCount; i++)
+                                {
+                                    startIndex = _readWriteService.EthernetData_Read(data, i + _menusEntities.WriteOffset, startIndex, func);
+                                }
+                                WriteValuesList.Clear();
+                                if (_servActivePageEntities.IsLoadingPage)
+                                {
+                                    _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
+                                }
                             }
                         }
-                    IsSending = false;
+                        else
+                        {
+                            ResieveCounter += 1;
+                            IsSending = false;
+                            _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма";
+                            return false;
+                        }
+                    }
                     ResieveCounter += 1;
+                    IsSending = false;
                     return true;
                 }
                 catch (Exception ex)
                 {
-                    // _stream?.Close();
                     _trySendcounter += 1;
-                    //Thread.Sleep(200);
                     _ethernetEntities.SystemMessage = $"количество попыток {_trySendcounter}";
-
                 }
                 // && _ethernetEntities.MessageToServer==String.Empty
             }

@@ -82,7 +82,7 @@ namespace Android_Silver.ViewModels
             await ExecuteConnect();
             if (EthernetEntities.IsConnected)
             {
-                CMQTTEntity.MQTTInited = 1;
+                CMQTTEntity.MQTTInited = 0;
                // int[] index = { 1 };
                //  CTcpClientService.SetCommandToServer(149, index);
             }
