@@ -557,9 +557,10 @@ namespace Android_Silver.Services
                         responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + ","
                                                                                         + _mqttEntitty.CRC.ToString("X") + "\r\n"; //"\r\n";
                         ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
-                        if (result == responseCheck)
+                        var res = result.Split(",");
+                        if (res.Length == 2 && res[1].Contains("OK"))
                         {
-                            _mqttEntitty.Tag = 1;
+                            _mqttEntitty.MQTTInited = 0;
                         }
                     }
                     _ethernetEntities.SystemMessage = responseCheck + "=" + result + " ожидаем " + responseCheck.Length + " получаем " + result.Length;
@@ -585,7 +586,7 @@ namespace Android_Silver.Services
             else
             {
                 int[] arr = { 1 };
-                SetCommandToServer(149,arr);
+                SetCommandToServer(149, arr);
                 SendCommand("");
             }
 

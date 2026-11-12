@@ -127,7 +127,7 @@ namespace Android_Silver.ViewModels
                     counter += 1;
                     await Task.Delay(800);
                 }
-                while (counter < 10 && CMQTTEntity.Tag < 3);
+                while (counter < 10);
                 if (counter == 10)
                     SystemMessage = "Переполнение счетчика";
                 else if(CMQTTEntity.Tag==3)
