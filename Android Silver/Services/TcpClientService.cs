@@ -412,51 +412,6 @@ namespace Android_Silver.Services
                         }
                     }
                     else
-                    if (_mqttEntitty.MQTTInited == 1)
-                    {
-                        byte[] buffer = new byte[2200];
-                        StreamWriter writer = new StreamWriter(_stream, Encoding.ASCII);
-                        writer.WriteLine(command);
-                        writer.Flush();
-                        byte[] respData = new byte[2200];
-
-                        int sBytes = _stream.Read(respData, 0, respData.Length);
-                        while (_stream.DataAvailable) { }
-                        ;
-
-                        //do
-                        //{
-                        string result = (Encoding.ASCII.GetString(respData, 0, sBytes));
-                        //}
-                        //while (_stream.DataAvailable);
-
-                        //Парсинг ответа
-                        if (_mqttEntitty.Tag == 1)
-                        {
-
-                            string responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + "," + _mqttEntitty.port + ","
-                                                                                            + _mqttEntitty.CRC.ToString("X") + "\r\n\r\n";
-                            //ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
-                            if (result == responseCheck)
-                            {
-                                _mqttEntitty.Tag = 2;
-                            }
-                        }
-                        else
-                        if (_mqttEntitty.Tag == 2)
-                        {
-                            string responseCheck = _mqttEntitty.Tag.ToString() + ","
-                                                + _mqttEntitty.user + "," + _mqttEntitty.password + "," + _mqttEntitty.CRC.ToString("X") + "\r\n\r\n";
-                            //ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
-
-                            if (result == responseCheck)
-                            {
-                                _mqttEntitty.Tag = 1;
-                            }
-                        }
-                        IsSending = false;
-                    }
-                    else
                     {
                         //Запись в контроллер
                         if (WriteValuesList.Count > 0)
@@ -555,9 +510,9 @@ namespace Android_Silver.Services
                 }
                 // && _ethernetEntities.MessageToServer==String.Empty
             }
-            while (IsSending && _trySendcounter < 20 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
+            while (IsSending && _trySendcounter < 5 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
             IsSending = false;
-            if (_trySendcounter == 20)
+            if (_trySendcounter == 5)
             {
                 _pictureSet.SetPicureSetIfNeed(_pictureSet.LinkHeader, _pictureSet.LinkHeader.Default);
                 if (_ethernetEntities.IsConnected == true)
@@ -575,6 +530,72 @@ namespace Android_Silver.Services
             }
             return false;
         }
+
+
+        public bool SendMQTTCommand(string command)
+        {
+            if (_mqttEntitty.MQTTInited == 1)
+            {
+                bool success = true;
+                string responseCheck = String.Empty;
+                try
+                {
+                    byte[] buffer = new byte[2200];
+                    _stream = _ethernetEntities.Client.GetStream();
+                    StreamWriter writer = new StreamWriter(_stream, Encoding.ASCII);
+                    writer.WriteLine(command);
+                    writer.Flush();
+                    byte[] respData = new byte[2200];
+                    int sBytes = _stream.Read(respData, 0, respData.Length);
+                    while (_stream.DataAvailable) { }
+                    ;
+                    string result = (Encoding.ASCII.GetString(respData, 0, sBytes));
+                    //Парсинг ответа
+                    if (_mqttEntitty.Tag == 1)
+                    {
+
+                        responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + ","
+                                                                                        + _mqttEntitty.CRC.ToString("X") + "\r\n"; //"\r\n";
+                        ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
+                        if (result == responseCheck)
+                        {
+                            _mqttEntitty.Tag = 1;
+                        }
+                    }
+                    _ethernetEntities.SystemMessage = responseCheck + "=" + result + " ожидаем " + responseCheck.Length + " получаем " + result.Length;
+                    //else
+                    //if (_mqttEntitty.Tag == 2)
+                    //{
+                    //    responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.port + "," + _mqttEntitty.user + "," + _mqttEntitty.password + ","
+                    //        + _mqttEntitty.CRC.ToString("X") + "\r\n";//\r\n";
+                    //    //ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
+
+                    //    if (result == responseCheck)
+                    //    {
+                    //        _mqttEntitty.Tag = 3;
+                    //    }
+                    //}
+                }
+                catch (Exception ex)
+                {
+                    _ethernetEntities.SystemMessage = ex.Message;
+                    // throw;
+                }
+            }
+            else
+            {
+                int[] arr = { 1 };
+                SetCommandToServer(149,arr);
+                SendCommand("");
+            }
+
+            return true;
+        }
+
+        private void SendModbusCommand()
+        {
+        }
+
 
         public void Disconnect()
         {
