@@ -2,36 +2,38 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.Metrics;
 using System.Linq;
 using System.Text;
+using System.Text.Json.Serialization;
 using System.Threading.Tasks;
 
 namespace Android_Silver.Entities.MQTT
 {
-    public class MQTTRoot
+    public class Roots
     {
-        public string name { get; private set; }
-        public int type { get; private set; }
-        public string room { get; private set; }
-        public List<OnOff> on_off { get; private set; }
-        public List<Range> range { get; private set; }
-        public List<SensorFloat> sensors_float { get; private set; }
-        public List<Mode> mode { get; set; }
-        public MQTTRoot()
+        public List<MQTTDevice> devices { get; set; }
+    }
+
+    public class MQTTDevice
+    {
+        public int id { get; set; }
+        public string name { get; set; }
+        public int type { get; set; }
+        public bool retain_flag { get; set; }
+        public bool wait_execute { get; set; }
+        public string room { get; set; } = string.Empty;
+        public List<SensorsFloat> sensors_float { get; set; } = new();
+        public List<OnOff> on_off { get; set; } = new();
+        public List<Range> range { get; set; } = new();
+        public List<Mode> mode { get; set; } = new();
+
+        public MQTTDevice()
         {
-            name = "Вентиляция";
-            type = 29;
-            room = "";
             on_off = new List<OnOff>();
-            on_off.Add(new OnOff() { cmd_on = "1", cmd_off = "0", topic_cmd = "Vent/Switch/Write", topic_state = "Vent/Switch/Read" });
             range = new List<Range>();
-            range.Add(new Range() { type = 4, topic_cmd = "Vent/TempSP/Write", topic_state = "Vent/TempSP/Read", max = 25, min = 17, precision = 1, multiplier = 1 });
-            sensors_float = new List<SensorFloat>();
-            sensors_float.Add(new SensorFloat() { multiplier = 0.1f, type = 0, topic = "SupplyTemp" });
+            sensors_float = new List<SensorsFloat>();
             mode = new List<Mode>();
-            Mode mode1 = new Mode();
-            mode1.options = "min=1,normal=2,max=3,multicooker=4,eco=5";
-            mode.Add(mode1);
         }
     }
 
@@ -69,26 +71,21 @@ namespace Android_Silver.Entities.MQTT
     {
         // public string name { get; set; } 
         public int type { get; set; } = 10;
-        public string topic_cmd { get; set; } = "Vent/Mode1/Write";
-        public string topic_state { get; set; } = "Vent/Mode1/Read";
+        public string topic_cmd { get; set; }
+        public string topic_state { get; set; }
 
         public string options { get; set; }
-      //  public List<string> options2 { get; set; }
+        //  public List<string> options2 { get; set; }
 
     }
 
-    public class SensorFloat
+    public class SensorsFloat
     {
         public int type { get; set; }
         public string topic { get; set; }
         public float multiplier { get; set; }
     }
 
-    public class Device
-    {
-        int id { get; set;}
-        int type {  get; set; }
-        string name {  get; set; }
-    }
+
 
 }

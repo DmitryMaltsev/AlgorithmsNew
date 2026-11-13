@@ -13,8 +13,10 @@ using System.Text;
 
 namespace Android_Silver.Services
 {
+
     public class TcpClientService
     {
+     
         private NetworkStream _stream;
         private EthernetEntities _ethernetEntities { get; set; }
         private ModesEntities _modesEntities { get; set; }
@@ -321,7 +323,7 @@ namespace Android_Silver.Services
         }
 
         private int _trySendcounter = 0;
-        private bool SendCommand(string command)
+        public bool SendCommand(string command)
         {
             IsSending = true;
             sbResult = new StringBuilder();
@@ -532,6 +534,7 @@ namespace Android_Silver.Services
         }
 
 
+
         public bool SendMQTTCommand(string command)
         {
             if (_mqttEntitty.MQTTInited == 1)
@@ -547,13 +550,11 @@ namespace Android_Silver.Services
                     writer.Flush();
                     byte[] respData = new byte[2200];
                     int sBytes = _stream.Read(respData, 0, respData.Length);
-                    while (_stream.DataAvailable) { }
-                    ;
+                    while (_stream.DataAvailable) { };
                     string result = (Encoding.ASCII.GetString(respData, 0, sBytes));
                     //Парсинг ответа
                     if (_mqttEntitty.Tag == 1)
                     {
-
                         responseCheck = _mqttEntitty.Tag.ToString() + "," + _mqttEntitty.server + ","
                                                                                         + _mqttEntitty.CRC.ToString("X") + "\r\n"; //"\r\n";
                         ushort crc = GetCRC(buffer, (ushort)(buffer.Length - 2));
@@ -585,11 +586,8 @@ namespace Android_Silver.Services
             }
             else
             {
-                int[] arr = { 1 };
-                SetCommandToServer(149, arr);
-                SendCommand("");
+              
             }
-
             return true;
         }
 
