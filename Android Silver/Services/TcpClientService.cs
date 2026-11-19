@@ -103,6 +103,7 @@ namespace Android_Silver.Services
                         if (_ethernetEntities.PagesTab == 1)
                         {
                             _servActivePageEntities.SetActivePageState(SActivePageState.LoadingPage);
+                            _servActivePageEntities.NewPolls = true;
                         }
                         _ethernetEntities.EthernetMessage = "Успешное подключение";
                         _ethernetEntities.SystemMessage = "Успешное подключение";
@@ -149,7 +150,7 @@ namespace Android_Silver.Services
                          //Процесс отправки/получения байт
                          if (SendCommand(messToClient))
                          {
-                             _ethernetEntities.SystemMessage = "Успешная передача данных " + ResieveCounter;
+                             _ethernetEntities.SystemMessage = "Успешное чтение " + ResieveCounter;
                          }
                          else
                          {
@@ -495,10 +496,9 @@ namespace Android_Silver.Services
                         }
                         else
                         {
-                            ResieveCounter += 1;
+                            _trySendcounter += 1;
                             IsSending = false;
-                            _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма";
-                            return false;
+                            _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма "+ _trySendcounter;
                         }
                     }
                     ResieveCounter += 1;
@@ -512,9 +512,9 @@ namespace Android_Silver.Services
                 }
                 // && _ethernetEntities.MessageToServer==String.Empty
             }
-            while (IsSending && _trySendcounter < 5 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
+            while (IsSending && _trySendcounter < 15 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
             IsSending = false;
-            if (_trySendcounter == 5)
+            if (_trySendcounter == 15)
             {
                 _pictureSet.SetPicureSetIfNeed(_pictureSet.LinkHeader, _pictureSet.LinkHeader.Default);
                 if (_ethernetEntities.IsConnected == true)

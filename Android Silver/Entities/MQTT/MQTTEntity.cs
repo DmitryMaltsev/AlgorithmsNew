@@ -18,6 +18,8 @@ namespace Android_Silver.Entities.MQTT
         GetDevicesID,
         GetDevicesinfo,
         SetNewDevice,
+        UpdateDevice,
+        NotifyDevice,
         Colmpleted
     };
 
@@ -44,80 +46,105 @@ namespace Android_Silver.Entities.MQTT
 
         public string user { get; set; }
         public string password { get; set; }
-        public Roots Roots { get; set; }
-        public MQTTDevice Root { get; set; }
+        public MQTTDevices CMQTTDevices { get; set; }
+        public MQTTDevice CMQTTDevice { get; set; }
+
         public MQTTEntity()
         {
-            Root = new MQTTDevice();
+            CMQTTDevice = new MQTTDevice();
             States = MQTTStates.GetServerInfo;
         }
         public void CreateExample()
         {
-            Root.name = "Вентиляция";
-            Root.type = 29;
-            Root.room = "";
-            Root.on_off = new List<OnOff>();
-            Root.on_off.Add(new OnOff() { cmd_on = "1", cmd_off = "0", topic_cmd = "Vent/Switch/Write", topic_state = "Vent/Switch/Read" });
-            Root.range = new List<Range>();
-            Root.range.Add(new Range() { type = 4, topic_cmd = "Vent/TempSP/Write", topic_state = "Vent/TempSP/Read", max = 25, min = 17, precision = 1, multiplier = 1 });
-            Root.sensors_float = new List<SensorsFloat>();
-            Root.sensors_float.Add(new SensorsFloat() { multiplier = 0.1f, type = 0, topic = "SupplyTemp" });
-            Root.mode = new List<Mode>();
+            CMQTTDevice.Name = "Вентиляция";
+            CMQTTDevice.Type = 29;
+            // CMQTTDevice.Room = "";
+            CMQTTDevice.OnOff = new List<OnOff>();
+            CMQTTDevice.OnOff.Add(new OnOff() { cmd_on = "1", cmd_off = "0", topic_cmd = "Vent/Switch/Write", topic_state = "Vent/Switch/Read" });
+            CMQTTDevice.Range = new List<Range>();
+            CMQTTDevice.Range.Add(new Range()
+            {
+                Type = 4,
+                TopicCmd = "Vent/TempSP/Write",
+                TopicState = "Vent/TempSP/Read",
+                Max = 25,
+                Min = 17,
+                Precision = 1,
+                Multiplier = 1
+            });
+            CMQTTDevice.SensorsFloat = new List<SensorFloat>();
+            CMQTTDevice.SensorsFloat.Add(new SensorFloat() { multiplier = 0.1f, type = 0, topic = "SupplyTemp" });
+            CMQTTDevice.Mode = new List<Mode>();
             Mode mode1 = new Mode();
             mode1.options = "min=1,normal=2,max=3,multicooker=4,eco=5";
             mode1.topic_cmd = "Vent/Mode1/Write";
             mode1.topic_state = "Vent/Mode1/Read";
-            Root.mode.Add(mode1);
+            CMQTTDevice.RetainFlag = false;
+            CMQTTDevice.Mode.Add(mode1);
         }
 
         public bool CompareToDevice(MQTTDevice device)
         {
-            if (device.type != Root.type)
+            if (device.Type != CMQTTDevice.Type)
                 return false;
-            if (device.on_off.Count != Root.on_off.Count)
+            if (device.OnOff.Count != CMQTTDevice.OnOff.Count)
                 return false;
-            for (int i = 0; i < device.on_off.Count; i++)
+            for (int i = 0; i < device.OnOff.Count; i++)
             {
-                if (device.on_off[i].cmd_on != Root.on_off[i].cmd_on)
+                if (device.OnOff[i].cmd_on != CMQTTDevice.OnOff[i].cmd_on)
                     return false;
-                if (device.on_off[i].cmd_off != Root.on_off[i].cmd_off)
+                if (device.OnOff[i].cmd_off != CMQTTDevice.OnOff[i].cmd_off)
                     return false;
-                if (device.on_off[i].topic_cmd != Root.on_off[i].topic_cmd)
+                if (device.OnOff[i].topic_cmd != CMQTTDevice.OnOff[i].topic_cmd)
                     return false;
-                if (device.on_off[i].topic_state != Root.on_off[i].topic_state)
+                if (device.OnOff[i].topic_state != CMQTTDevice.OnOff[i].topic_state)
                     return false;
             }
-            for (int i = 0; i < device.range.Count; i++)
+            for (int i = 0; i < device.Range.Count; i++)
             {
-                if (device.range[i].type != Root.range[i].type)
+                if (device.Range[i].Type != CMQTTDevice.Range[i].Type)
                     return false;
-                if (device.range[i].topic_cmd != Root.range[i].topic_cmd)
+                if (device.Range[i].TopicCmd != CMQTTDevice.Range[i].TopicCmd)
                     return false;
-                if (device.range[i].topic_state != Root.range[i].topic_state)
+                if (device.Range[i].TopicState != CMQTTDevice.Range[i].TopicState)
                     return false;
-                if (device.range[i].max != Root.range[i].max)
+                if (device.Range[i].Max != CMQTTDevice.Range[i].Max)
                     return false;
-                if (device.range[i].min != Root.range[i].min)
+                if (device.Range[i].Min != CMQTTDevice.Range[i].Min)
                     return false;
-                if (device.range[i].precision != Root.range[i].precision)
+                if (device.Range[i].Precision != CMQTTDevice.Range[i].Precision)
                     return false;
-                if (device.range[i].multiplier != Root.range[i].multiplier)
+                if (device.Range[i].Multiplier != CMQTTDevice.Range[i].Multiplier)
                     return false;
             }
-            if (device.mode.Count != Root.mode.Count)
+            if (device.Mode.Count != CMQTTDevice.Mode.Count)
                 return false;
-            for (int i = 0; i < device.mode.Count; i++)
+            for (int i = 0; i < device.Mode.Count; i++)
             {
-                if (device.mode[i].type != device.mode[i].type)
+                if (device.Mode[i].type != CMQTTDevice.Mode[i].type)
                     return false;
-                if (device.mode[i].topic_cmd != device.mode[i].topic_cmd)
+                if (device.Mode[i].topic_cmd != CMQTTDevice.Mode[i].topic_cmd)
                     return false;
-                if (device.mode[i].topic_state != device.mode[i].topic_state)
+                if (device.Mode[i].topic_state != CMQTTDevice.Mode[i].topic_state)
                     return false;
-                if (device.mode[i].options != device.mode[i].options)
+                if (device.Mode[i].options != CMQTTDevice.Mode[i].options)
                     return false;
             }
-                return true;
+            if (device.SensorsFloat.Count != CMQTTDevice.SensorsFloat.Count)
+                return false;
+            for (int i = 0; i < device.SensorsFloat.Count; i++)
+            {
+                if (device.SensorsFloat[i].type != CMQTTDevice.SensorsFloat[i].type)
+                    return false;
+                if (device.SensorsFloat[i].topic != CMQTTDevice.SensorsFloat[i].topic)
+                    return false;
+                if (device.SensorsFloat[i].multiplier != CMQTTDevice.SensorsFloat[i].multiplier)
+                    return false;
+            }
+            if(device.RetainFlag!=CMQTTDevice.RetainFlag)
+                return false;
+
+            return true;
         }
     }
 }

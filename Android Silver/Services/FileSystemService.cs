@@ -28,7 +28,6 @@ namespace Android_Silver.Services
 
 
             }
-
         }
 
         public string ReadFromFile(string fileName)

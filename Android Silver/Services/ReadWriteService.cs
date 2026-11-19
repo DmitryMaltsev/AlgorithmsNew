@@ -2694,9 +2694,10 @@ namespace Android_Silver.Services
                 {
                     _fbs.CMb2Settings.StpBits = (byte)buffer;
                 }
-                if (_servActivePageEntities.IsLoadingPage)
+                if (_servActivePageEntities.IsLoadingPage && _servActivePageEntities.NewPolls)
                 {
                     _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
+                    _servActivePageEntities.NewPolls = false;
                 }
                 return startIndex;
             }

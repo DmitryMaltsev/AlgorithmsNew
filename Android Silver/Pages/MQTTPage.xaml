@@ -40,7 +40,8 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
-        <Label Text="IP адрес контроллера" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="6" Style="{StaticResource CommonLabel}"/>
+        <Label Text="IP адрес контроллера" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="5" HorizontalOptions="Center" 
+                                                                                        Style="{StaticResource CommonLabel}"/>
         <Border  Grid.Row="1" Grid.Column="6" Style="{StaticResource PassBorder}">
             <Border.StrokeShape>
                 <RoundRectangle/>
@@ -65,11 +66,11 @@
             </Border.StrokeShape>
             <Entry Text="{Binding EthernetEntities.IP4}" Placeholder="225" Style="{StaticResource EntryIP}"/>
         </Border>
-        <Label Text="Токен"  Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2"  VerticalOptions="Center" HorizontalOptions="Center"/>
-        <Entry Text="{Binding CMQTTEntity.Token}" Grid.Row="2"  Grid.Column="3" Grid.ColumnSpan="14" HeightRequest="30" WidthRequest="500"/>
-        <Button Text="Отправить" Command="{Binding SendCommand}" WidthRequest="150" HeightRequest="50"  Grid.Row="4" Grid.Column="6"/>
-        <Button Text="Инит MQTT" Command="{Binding SendPostCommand}" WidthRequest="150" HeightRequest="50"  Grid.Row="4" Grid.Column="12"/>
-        <Label Text="{Binding SystemMessage}"   HorizontalOptions="Center"  Grid.Row="6" Grid.RowSpan="6" Grid.Column="0" Grid.ColumnSpan="18"/>
-        <Label Text="{Binding EthernetEntities.SystemMessage}"   HorizontalOptions="Center"  Grid.Row="8" Grid.RowSpan="6" Grid.Column="0" Grid.ColumnSpan="18"/>
+        <Label Text="Токен"  Grid.Row="2" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2"  VerticalOptions="Center" HorizontalOptions="Center"/>
+        <Entry Text="{Binding CMQTTEntity.Token}" Grid.Row="2" Grid.RowSpan="2"  Grid.Column="3" Grid.ColumnSpan="14" HeightRequest="40" WidthRequest="360"
+               FontSize="11"/>
+        <Button Text="Отправить" Command="{Binding SendCommand}" WidthRequest="150" HeightRequest="50"  Grid.Row="5" Grid.Column="8" Grid.ColumnSpan="2"
+                IsEnabled="{Binding InitEnabled}"/>
+        <Label Text="{Binding SystemMessage}"   HorizontalOptions="Center"  Grid.Row="7" Grid.RowSpan="3" Grid.Column="0" Grid.ColumnSpan="18"/>
     </Grid>
 </ContentPage>

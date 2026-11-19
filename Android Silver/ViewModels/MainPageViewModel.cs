@@ -1036,7 +1036,6 @@ namespace Android_Silver.Pages
                     //        CFBs.CUpdater.FileContent.Append("F");
                     //    }
                     //}
-
                 }
                 Task.Run(() => _fileSystemService.SaveToFileAsync("updater", CFBs.CUpdater.FileContent.ToString()));
                 CTcpClientService.SetCommandToServer(167, vals);

@@ -245,7 +245,7 @@ namespace Android_Silver.ViewModels
             else
             {
                 CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
-
+                CActivePagesEntities.NewPolls = true;
             }
             //   CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
         }
