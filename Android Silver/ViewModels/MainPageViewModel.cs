@@ -6,7 +6,6 @@ using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.Services;
 using Android_Silver.ViewModels;
 using System.Timers;
-using System;
 using System.Globalization;
 using System.Windows.Input;
 using Timer = System.Timers.Timer;

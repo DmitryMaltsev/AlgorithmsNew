@@ -2,11 +2,9 @@
 using Android_Silver.Entities.MQTT;
 using Android_Silver.Entities.Visual;
 using Android_Silver.Services;
-
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Windows.Input;
 
 
@@ -14,7 +12,6 @@ namespace Android_Silver.ViewModels
 {
     public class MQTTViewModel : BindableBase
     {
-
         #region Riging proprty
         private string _systemMessage = "";
         //"{\r\n    " +

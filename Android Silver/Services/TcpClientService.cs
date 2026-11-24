@@ -16,7 +16,7 @@ namespace Android_Silver.Services
 
     public class TcpClientService
     {
-     
+
         private NetworkStream _stream;
         private EthernetEntities _ethernetEntities { get; set; }
         private ModesEntities _modesEntities { get; set; }
@@ -409,10 +409,14 @@ namespace Android_Silver.Services
                         }
                         if (!isRightResponse)
                         {
-
+                            _trySendcounter += 1;
+                            IsSending = false;
                             _ethernetEntities.SystemMessage = "Ошибка пакета";
-                            _ethernetEntities.UpdateErrs += 1;
+                            // _ethernetEntities.UpdateErrs += 1;
+                           // return false;
+                            //Task.Delay(50);
                         }
+                       
                     }
                     else
                     {
@@ -498,7 +502,7 @@ namespace Android_Silver.Services
                         {
                             _trySendcounter += 1;
                             IsSending = false;
-                            _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма "+ _trySendcounter;
+                            _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма " + _trySendcounter;
                         }
                     }
                     ResieveCounter += 1;
@@ -550,7 +554,8 @@ namespace Android_Silver.Services
                     writer.Flush();
                     byte[] respData = new byte[2200];
                     int sBytes = _stream.Read(respData, 0, respData.Length);
-                    while (_stream.DataAvailable) { };
+                    while (_stream.DataAvailable) { }
+                    ;
                     string result = (Encoding.ASCII.GetString(respData, 0, sBytes));
                     //Парсинг ответа
                     if (_mqttEntitty.Tag == 1)
@@ -586,7 +591,7 @@ namespace Android_Silver.Services
             }
             else
             {
-              
+
             }
             return true;
         }
