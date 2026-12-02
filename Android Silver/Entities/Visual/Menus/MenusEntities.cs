@@ -1,10 +1,6 @@
 ﻿using Android_Silver.Entities.FBEntities;
 using Android_Silver.ViewModels;
-
-using Microsoft.Maui.Layouts;
-
 using System.Collections.ObjectModel;
-using System.Threading.Tasks;
 
 namespace Android_Silver.Entities.Visual.Menus
 {

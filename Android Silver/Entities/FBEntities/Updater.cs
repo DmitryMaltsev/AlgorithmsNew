@@ -16,8 +16,10 @@ namespace Android_Silver.Entities.FBEntities
     }
     public class Updater : BindableBase
     {
-    
+
         #region Rising properties
+        public bool ReadyToWriteUpdate=true;
+
         private byte _isUpdate;
 
         public byte IsUpdate

@@ -62,5 +62,10 @@ namespace Android_Silver
         {
             _ethernetEntities.PagesTab = 2;
         }
+
+        private void ShellContent_Appearing_3(object sender, EventArgs e)
+        {
+            _ethernetEntities.PagesTab = 3;
+        }
     }
 }

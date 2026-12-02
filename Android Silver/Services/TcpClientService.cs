@@ -10,6 +10,7 @@ using Microsoft.Maui.Controls;
 
 using System.Net.Sockets;
 using System.Text;
+using System.Threading.Tasks;
 
 namespace Android_Silver.Services
 {
@@ -23,10 +24,8 @@ namespace Android_Silver.Services
         private FBs _fbs { get; set; }
         private PicturesSet _pictureSet { get; set; }
 
-        private FileSystemService _fileSystemService { get; set; }
-
         public bool IsConnecting { get; private set; } = false;
-        public bool IsSending { get; set; } = false;
+        private volatile bool _isSending = false;
         public bool IsRecieving { get; private set; } = false;
 
         private string _messageToServer = String.Empty;
@@ -55,7 +54,6 @@ namespace Android_Silver.Services
 
         public List<ushort> WriteValuesList = new List<ushort>();
         private byte[] _readValuesArr;
-
         private MQTTEntity _mqttEntitty { get; set; }
         public TcpClientService()
         {
@@ -64,7 +62,6 @@ namespace Android_Silver.Services
             _activePageEntities = DIContainer.Resolve<ActivePagesEntities>();
             _menusEntities = DIContainer.Resolve<MenusEntities>();
             _fbs = DIContainer.Resolve<FBs>();
-            _fileSystemService = DIContainer.Resolve<FileSystemService>();
             _pictureSet = DIContainer.Resolve<PicturesSet>();
             _servActivePageEntities = DIContainer.Resolve<ServiceActivePagesEntities>();
             _mathService = DIContainer.Resolve<MathService>();
@@ -81,8 +78,8 @@ namespace Android_Silver.Services
             try
             {
                 _ethernetEntities.Client = new TcpClient();
-                _ethernetEntities.Client.ReceiveTimeout = 800;
-                _ethernetEntities.Client.SendTimeout = 800;
+                _ethernetEntities.Client.ReceiveTimeout = 1200;
+                _ethernetEntities.Client.SendTimeout = 1200;
                 _ethernetEntities.IsConnected = false;
                 IsConnecting = true;
                 _ethernetEntities.CanTryToConnect = !IsConnecting;
@@ -109,6 +106,7 @@ namespace Android_Silver.Services
                         _ethernetEntities.SystemMessage = "Успешное подключение";
                         _ethernetEntities.IsConnected = true;
                         IsConnecting = false;
+                        _fbs.CUpdater.ReadyToWriteUpdate = true;
                         _ethernetEntities.CanTryToConnect = !IsConnecting;
                     }
                     catch (Exception ex)
@@ -139,31 +137,23 @@ namespace Android_Silver.Services
 
         public void SendRecieveTask()
         {
-            Task.Run(() =>
+            Task.Run(async () =>
              {
                  while (_ethernetEntities.IsConnected)
                  {
                      GetMessagesState();
                      string messToClient = GetMessageToServer();
-                     if (!IsSending)
+                     if (!_isSending)
                      {
-                         //Процесс отправки/получения байт
-                         if (SendCommand(messToClient))
+                         if (await SendCommand(messToClient))
                          {
                              _ethernetEntities.SystemMessage = "Успешное чтение " + ResieveCounter;
                          }
-                         else
-                         {
-                             //  _ethernetEntities.SystemMessage = "Данные уже передаются";
-                         }
-                         Thread.Sleep(100);
                      }
+                     await Task.Delay(100);
                  }
              });
         }
-
-
-
 
         bool IsModbusDataRight(byte[] data, int length)
         {
@@ -324,9 +314,9 @@ namespace Android_Silver.Services
         }
 
         private int _trySendcounter = 0;
-        public bool SendCommand(string command)
+        public async Task<bool> SendCommand(string command)
         {
-            IsSending = true;
+            _isSending = true;
             sbResult = new StringBuilder();
             _trySendcounter = 0;
             do
@@ -343,9 +333,7 @@ namespace Android_Silver.Services
                         writer.WriteLine(command);
                         writer.Flush();
                         byte[] respData = new byte[2200];
-
                         int sBytes = _stream.Read(respData, 0, respData.Length);
-
                         string result = string.Empty;
                         do
                         {
@@ -368,7 +356,7 @@ namespace Android_Silver.Services
 
                         bool isRightPacket = false;
                         bool isAllDataSender = false;
-                        if (result2[1].Contains("OK") && id == _fbs.CUpdater.CurrentPacket)
+                        if (result2.Length == 2 && result2[1].Contains("OK") && id == _fbs.CUpdater.CurrentPacket)
                         {
                             isRightResponse = true;
                             if (_fbs.CUpdater.CurrentPacket < _fbs.CUpdater.PacketsCount.Value)
@@ -410,13 +398,15 @@ namespace Android_Silver.Services
                         if (!isRightResponse)
                         {
                             _trySendcounter += 1;
-                            IsSending = false;
-                            _ethernetEntities.SystemMessage = "Ошибка пакета";
-                            // _ethernetEntities.UpdateErrs += 1;
-                           // return false;
-                            //Task.Delay(50);
+                            _ethernetEntities.SystemMessage = $"количество попыток {_trySendcounter}";
+                            await Task.Delay(80);
                         }
-                       
+                        else
+                        {
+                            ResieveCounter += 1;
+                            _isSending = false;
+                            return true;
+                        }
                     }
                     else
                     {
@@ -454,6 +444,7 @@ namespace Android_Silver.Services
                             }
                             sendData[sendData.Length - 2] = (byte)(crc & 0xff);
                             sendData[sendData.Length - 1] = (byte)(crc >> 8);
+                            // _sendRecieveCts.Token
                             _stream.Write(sendData, 0, sendData.Length);
                         }
                         //Принятие после отправленного пакета
@@ -473,7 +464,7 @@ namespace Android_Silver.Services
                                 ushort bufferLength = 6;
                                 for (ushort i = startAddress; i < startAddress + regsCount; i++)
                                 {
-                                    bufferLength = _readWriteService.EthernetData_Read(data, i, bufferLength, func);
+                                    bufferLength = await _readWriteService.EthernetData_Read(data, i, bufferLength, func);
                                 }
                             }
                             else if (func == 16)
@@ -489,7 +480,7 @@ namespace Android_Silver.Services
                                 ushort startIndex = 0;
                                 for (ushort i = startAddress; i < startAddress + addrCount; i++)
                                 {
-                                    startIndex = _readWriteService.EthernetData_Read(data, i + _menusEntities.WriteOffset, startIndex, func);
+                                    startIndex = await _readWriteService.EthernetData_Read(data, i + _menusEntities.WriteOffset, startIndex, func);
                                 }
                                 WriteValuesList.Clear();
                                 if (_servActivePageEntities.IsLoadingPage)
@@ -497,33 +488,36 @@ namespace Android_Silver.Services
                                     _servActivePageEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
                                 }
                             }
+                            ResieveCounter += 1;
+                            _isSending = false;
+                            return true;
                         }
                         else
                         {
                             _trySendcounter += 1;
-                            IsSending = false;
                             _ethernetEntities.SystemMessage = $"Не совпадает контрольная сумма " + _trySendcounter;
+                            await Task.Delay(80);
                         }
                     }
-                    ResieveCounter += 1;
-                    IsSending = false;
-                    return true;
                 }
                 catch (Exception ex)
                 {
                     _trySendcounter += 1;
-                    _ethernetEntities.SystemMessage = $"количество попыток {_trySendcounter}";
+                    _ethernetEntities.SystemMessage = $"Ошибка соединения {_trySendcounter}";
+                    // WriteValuesList.Clear();
+                    await Task.Delay(80);
                 }
                 // && _ethernetEntities.MessageToServer==String.Empty
             }
-            while (IsSending && _trySendcounter < 15 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
-            IsSending = false;
+            while (_isSending && _trySendcounter < 15 && MessageToServer == String.Empty && !_filesEntities.FileIsReading);
+            _isSending = false;
             if (_trySendcounter == 15)
             {
+                WriteValuesList.Clear();
                 _pictureSet.SetPicureSetIfNeed(_pictureSet.LinkHeader, _pictureSet.LinkHeader.Default);
                 if (_ethernetEntities.IsConnected == true)
                 {
-                    _ethernetEntities.SystemMessage = "Превышено максимальное количество попыток - 20";
+                    _ethernetEntities.SystemMessage = "Превышено максимальное количество попыток - 15";
                     _ethernetEntities.EthernetMessage = "Превышено максимальное количество попыток передачи данных.\r\nПодключитесь повторно.";
                     ClientDisconnected?.Invoke();
                     _activePageEntities.SetActivePageState(ActivePageState.StartPage);
@@ -607,6 +601,8 @@ namespace Android_Silver.Services
             _fbs.CUpdater.CurrentPacket = 0;
             _fbs.CUpdater.PacketsCount.Value = 0;
             _ethernetEntities.IsConnected = false;
+            _fbs.CUpdater.ReadyToWriteUpdate = true;
+            _isSending = false;
             //SystemMessage = "Соединение разорвано";
             if (_ethernetEntities.Client != null)
             {

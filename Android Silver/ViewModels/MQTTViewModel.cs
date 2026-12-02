@@ -12,7 +12,7 @@ namespace Android_Silver.ViewModels
 {
     public class MQTTViewModel : BindableBase
     {
-        #region Riging proprty
+        #region Riging property
         private string _systemMessage = "";
         //"{\r\n    " +
         //    "\"server\": \"m8.wqtt.ru\",\r\n   " +
@@ -161,7 +161,7 @@ namespace Android_Silver.ViewModels
                             {
                                 int[] arr = { 1 };
                                 CTcpClientService.SetCommandToServer(149, arr);
-                                if (CTcpClientService.SendCommand(""))
+                                if (await CTcpClientService.SendCommand(""))
                                 {
                                     CMQTTEntity.States = MQTTStates.SetServerInfo;
                                     SystemMessage = "Контроллер в режиме инициализации";

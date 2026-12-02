@@ -35,7 +35,7 @@ namespace Android_Silver.Services
             _mqttEntities = DIContainer.Resolve<MQTTEntity>();
             _fbs = DIContainer.Resolve<FBs>();
         }
-        public ushort EthernetData_Read(byte[] value, int startAddr, ushort startIndex, byte func)
+        public async Task<ushort> EthernetData_Read(byte[] value, int startAddr, ushort startIndex, byte func)
         {
             #region Вкладка 1
             if (startAddr == 1)
@@ -1027,6 +1027,8 @@ namespace Android_Silver.Services
                 {
                     _fbs.CUpdater.IsUpdate = 1;
                     _fbs.CUpdater.CurrentPacket = 1;
+                    await Task.Delay(800);
+                    _fbs.CUpdater.ReadyToWriteUpdate = true;
                 }
                 return startIndex;
             }

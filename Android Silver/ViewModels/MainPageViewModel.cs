@@ -942,6 +942,7 @@ namespace Android_Silver.Pages
         #region Execute Updater
         private void ExecuteUpdate(object obj)
         {
+            if (!CFBs.CUpdater.ReadyToWriteUpdate) return;
             bool isRequiredState = CModesEntities.CMode1.Num == 0 || CModesEntities.CMode1.Num == 7;
             if (CFBs.CUpdater.IsUpdate == 0 && isRequiredState)
             {
@@ -1037,6 +1038,7 @@ namespace Android_Silver.Pages
                     //}
                 }
                 Task.Run(() => _fileSystemService.SaveToFileAsync("updater", CFBs.CUpdater.FileContent.ToString()));
+                CFBs.CUpdater.ReadyToWriteUpdate = false;
                 CTcpClientService.SetCommandToServer(167, vals);
             }
             else
@@ -1204,7 +1206,7 @@ namespace Android_Silver.Pages
 
             EthernetEntities.ConnectIP =
                  $"{EthernetEntities.IP1}.{EthernetEntities.IP2}.{EthernetEntities.IP3}.{EthernetEntities.IP4}";
-            EthernetEntities.SystemMessage = "Check";
+            EthernetEntities.SystemMessage = "";
             if (!CTcpClientService.IsConnecting)
             {
                 await CTcpClientService.Connect();

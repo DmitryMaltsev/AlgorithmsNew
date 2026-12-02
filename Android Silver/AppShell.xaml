@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
     xmlns:local="clr-namespace:Android_Silver.Pages"
-      WidthRequest="400" HeightRequest="800"
+      WidthRequest="800" HeightRequest="800"
     Shell.FlyoutBehavior="Disabled"
     TabBarBackgroundColor="White"
     TabBarTitleColor="Black"
@@ -23,6 +23,11 @@
          Title="Настройки MQTT"
           ContentTemplate="{DataTemplate local:MQTTPage}"
          Route="mqttPage"/>
+        <ShellContent Appearing="ShellContent_Appearing_3"
+        Title="Настройка и отчетность"
+        ContentTemplate="{DataTemplate local:CalibrationPage}"
+        IsVisible="{OnIdiom Desktop=True, Phone=False, Tablet=False}"
+        Route="CalibrationPage"/>
     </TabBar>
 
 </Shell>
