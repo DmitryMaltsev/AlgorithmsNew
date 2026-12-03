@@ -97,7 +97,7 @@ namespace Android_Silver.Services
                     try
                     {
                         await connectTask;
-                        if (_ethernetEntities.PagesTab == 1)
+                        if (_ethernetEntities.PagesTab == 1 || _ethernetEntities.PagesTab == 3)
                         {
                             _servActivePageEntities.SetActivePageState(SActivePageState.LoadingPage);
                             _servActivePageEntities.NewPolls = true;
@@ -199,7 +199,7 @@ namespace Android_Silver.Services
                 _ethernetEntities.CMessageState = MessageStates.UserMessage;
             }
             else
-            if (_ethernetEntities.PagesTab == 1)
+            if (_ethernetEntities.PagesTab == 1 || _ethernetEntities.PagesTab == 3)
             {
                 if (_servActivePageEntities.IsControllerCheckPage)
                 {

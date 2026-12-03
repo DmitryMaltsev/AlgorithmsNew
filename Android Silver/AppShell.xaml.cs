@@ -21,6 +21,7 @@ namespace Android_Silver
             Routing.RegisterRoute("kitchenTimerPage", typeof(KitchenTimerPage));
             Routing.RegisterRoute("vacationSettingsPage", typeof(VacationSettingsPage));
             Routing.RegisterRoute("loadingPage",typeof(LoadingPage));
+            Routing.RegisterRoute("CalibrationPage", typeof(CalibrationPage));
             #region ModesSettings pages
             Routing.RegisterRoute("setPointsPage", typeof(SetPointsPage));
             #endregion
@@ -66,6 +67,13 @@ namespace Android_Silver
         private void ShellContent_Appearing_3(object sender, EventArgs e)
         {
             _ethernetEntities.PagesTab = 3;
+            Element view = Routing.GetOrCreateContent("CalibrationPage");
+            CalibrationPageViewModel calibrateionViewModel = view.BindingContext as CalibrationPageViewModel;
+
+            if (calibrateionViewModel != null)
+            {
+                calibrateionViewModel.SetActivePageIfNeed();
+            }
         }
     }
 }

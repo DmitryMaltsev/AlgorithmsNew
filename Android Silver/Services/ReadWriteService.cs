@@ -24,7 +24,7 @@ namespace Android_Silver.Services
         private ActivePagesEntities _activePageEntities { get; set; }
 
         private MQTTEntity _mqttEntities { get; set; }
-
+        private CalibrationEntity _calibrationEntity;
         public ReadWriteService()
         {
             _servActivePageEntities = DIContainer.Resolve<ServiceActivePagesEntities>();
@@ -33,6 +33,7 @@ namespace Android_Silver.Services
             _pictureSet = DIContainer.Resolve<PicturesSet>();
             _activePageEntities = DIContainer.Resolve<ActivePagesEntities>();
             _mqttEntities = DIContainer.Resolve<MQTTEntity>();
+            _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
             _fbs = DIContainer.Resolve<FBs>();
         }
         public async Task<ushort> EthernetData_Read(byte[] value, int startAddr, ushort startIndex, byte func)
@@ -1331,6 +1332,8 @@ namespace Android_Silver.Services
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 if (buffer <= 1)
                     _fbs.CFans.DecrFanConfig = buffer;
+                if (startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 6 + _menusEntities.WriteOffset)
+                _calibrationEntity.FanAccepted = true;
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 7 || startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 7 + _menusEntities.WriteOffset)
@@ -1520,7 +1523,6 @@ namespace Android_Silver.Services
                 startIndex += 2;
                 return startIndex;
             }
-
             #endregion
 
             #region Фреоновый охладитель

@@ -31,6 +31,7 @@ namespace Android_Silver.Entities
             _container.RegisterSingleton<ReadWriteService>();
             _container.RegisterSingleton<MQTTEntity>();
             _container.RegisterSingleton<ExcelService>();
+            _container.RegisterSingleton<CalibrationEntity>();
         }
 
         public static T Resolve<T>()
