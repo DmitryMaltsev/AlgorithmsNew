@@ -332,6 +332,10 @@ namespace Android_Silver.Services
             if (startAddr == 50 || startAddr == 50 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_modesEntities.Mode1ValuesList[3].EFanCorr, value, ref startIndex);
+                if (startAddr == 50 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.ModesAccepted = true;
+                }
                 return startIndex;
             }
             #endregion
@@ -1333,7 +1337,7 @@ namespace Android_Silver.Services
                 if (buffer <= 1)
                     _fbs.CFans.DecrFanConfig = buffer;
                 if (startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 6 + _menusEntities.WriteOffset)
-                _calibrationEntity.FanAccepted = true;
+                    _calibrationEntity.FanAccepted = true;
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 7 || startAddr == _menusEntities.ETH_FAN_SETTINGS_ADDR + 7 + _menusEntities.WriteOffset)
@@ -1654,6 +1658,10 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CRecup.HZMax = buffer;
+                if (startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 6 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.RecupAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 7 || startAddr == _menusEntities.ETH_RECUP_SETTINGS_ADDR + 7 + _menusEntities.WriteOffset)
@@ -1822,7 +1830,10 @@ namespace Android_Silver.Services
                 {
                     _fbs.CEConfig.ThermostatAlarmConfig = buffer;
                 }
-
+                if (startAddr == _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 10 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.ConfigAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr > _menusEntities.ETH_CONFIG_SETTINGS_ADDR + 10 && startAddr < _menusEntities.ETH_THM_SETTINGS_ADDR)
@@ -1930,6 +1941,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 14 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 14 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.ThmSps.BClKoef, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 14 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.TaSpAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 15 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 15 + _menusEntities.WriteOffset)
@@ -1955,7 +1970,6 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 19 || startAddr == _menusEntities.ETH_THM_SETTINGS_ADDR + 19 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.ThmSps.ColdDeltaMax, value, ref startIndex);
-
                 return startIndex;
             }
             if (startAddr > _menusEntities.ETH_THM_SETTINGS_ADDR + 19 && startAddr < _menusEntities.ETH_MBRECUP_SETTINGS_ADDR)
@@ -2440,6 +2454,10 @@ namespace Android_Silver.Services
                 {
                     _fbs.ExhaustCalibrateThm.FlowCalibrates[6] = _fbs.ExhaustCalibrateThm.FlowCalibratesLimits.Value;
                 }
+                if (startAddr == _menusEntities.ETH_CALIBRATE_THM_ADDR + 33 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.TaCalibrateAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr > _menusEntities.ETH_CALIBRATE_THM_ADDR + 33 && startAddr < _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR)
@@ -2649,7 +2667,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 || startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CRecup.RecProfiles[9].Ki, value, ref startIndex);
-
+                if (startAddr == _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.RecupCurrentAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr > _menusEntities.ETH_RECUP_CURRENTSETTINGS_ADDR + 39 && startAddr < _menusEntities.ETH_MB2SETTINGS_ADDR)

@@ -13,7 +13,11 @@ namespace Android_Silver.Entities
         internal bool FanAccepted = false;
         internal bool RecupAccepted = false;
         internal bool ConfigAccepted = false;
+        internal bool TaSpAccepted = false;
+        internal bool TaCalibrateAccepted = false;
+        internal bool RecupCurrentAccepted = false;
         internal bool DataSended = false;
+        internal bool ModesAccepted = false;
         internal int DefaultSendStep = 0;
 
         internal void Reset()
@@ -21,7 +25,11 @@ namespace Android_Silver.Entities
             FanAccepted = false;
             RecupAccepted = false;
             ConfigAccepted = false;
+            TaSpAccepted = false;
+            TaCalibrateAccepted = false;
+            RecupCurrentAccepted = false;
             DataSended = false;
+            ModesAccepted = false;
             DefaultSendStep = 0;
         }
     }
