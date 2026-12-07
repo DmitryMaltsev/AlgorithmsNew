@@ -76,26 +76,52 @@
                                                 Grid.Row="4"  Grid.RowSpan="4" Grid.Column="1" Grid.ColumnSpan="16"  WidthRequest="400" HorizontalOptions="Center"/>
         <Label Text="Загрузка..." Grid.Row="8" Grid.RowSpan="2" FontSize="30" Style="{StaticResource CommonLabel}" IsVisible="{Binding CActivePagesEntities.IsLoadingPage}"/>
         <!--#endregion-->
-        
+
         <HorizontalStackLayout Grid.Row="0" Grid.ColumnSpan="18" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
-            <Label Text="ФИО проверяющего" WidthRequest="150" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
-            <Label Text="Серийный номер" WidthRequest="100" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
+            <Label Text="ФИО" WidthRequest="130" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
+            <Label Text="Серийный номер" WidthRequest="150" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
             <Label Text="Установка" WidthRequest="180" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
         </HorizontalStackLayout>
         <HorizontalStackLayout Grid.Row="1" Grid.RowSpan="1" Grid.ColumnSpan="18" HeightRequest="50" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
             <Picker ItemsSource="{Binding InspectorNames}" SelectedItem="{Binding CInspectorName}" 
-                                                 WidthRequest="150"  HorizontalTextAlignment="Center" Margin="10,0,0,0" />
-            <Entry Text="asdasdasda" WidthRequest="100" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
+                                                 WidthRequest="130"  HorizontalTextAlignment="Center" Margin="10,0,0,0" />
+            <Entry Text="asdasdasda" WidthRequest="150" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
             <Picker ItemsSource="{Binding BaseEntities}" ItemDisplayBinding="{Binding Model.Value}" SelectedItem="{Binding CBaseEntity}" 
                 WidthRequest="180" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
             <Button Command="{Binding CreateReportCommand}" Text="Отчет"  WidthRequest="100" HeightRequest="30"  Margin="10,0,0,0"/>
         </HorizontalStackLayout>
-        <HorizontalStackLayout Grid.Row="2" Grid.RowSpan="1" Grid.ColumnSpan="18" HeightRequest="50" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}" Margin="0,20,0,0">
+        <!--#region Температуры -->
+        <Label Text="{Binding CFBs.CSensors.TempH1.Value.Value,StringFormat='Тгор1={0}°C'}" Grid.Row="2" Grid.Column="1" 
+                                                                Grid.ColumnSpan="4" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding CFBs.CSensors.TempC1.Value.Value,StringFormat='Тхол1={0}°C'}" Grid.Row="2" Grid.Column="5" Grid.ColumnSpan="4" 
+                                                                                   IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding CFBs.CSensors.TempH2.Value.Value, StringFormat='Тгор2={0}°C'}" Grid.Row="2" Grid.Column="9" Grid.ColumnSpan="4" 
+                                                                                    IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}" />
+        <Label Text="{Binding CFBs.CSensors.TempC2.Value.Value,StringFormat='Tхол2={0}°C'}" Grid.Row="2" Grid.Column="13" Grid.ColumnSpan="4" 
+               IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding  CFBs.CSensors.OutdoorTemp.Value.Value,StringFormat='Тул={0}°С'}" Grid.Row="3" Grid.Column="1" Grid.ColumnSpan="4" 
+               IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding  CFBs.CSensors.SupTemp.Value.Value,StringFormat='Тканал={0}°С'}" Grid.Row="3" Grid.Column="5" Grid.ColumnSpan="4" 
+               IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding  CFBs.CSensors.RoomTemp.Value.Value,StringFormat='Ткомн={0}°С'}" Grid.Row="3" Grid.Column="9" Grid.ColumnSpan="4" 
+               IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding  CFBs.CSensors.ReturnTemp.Value.Value,StringFormat='Тобр воды={0}°С'}" Grid.Row="3" Grid.Column="13" Grid.ColumnSpan="4" 
+               IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <!--#endregion-->
+
+        <!--#region Кнопки записи и проверки установок -->
+        <HorizontalStackLayout Grid.Row="4" Grid.RowSpan="1" Grid.ColumnSpan="18" HeightRequest="50"  Margin="0,20,0,0" 
+                                                            IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
             <Button Command="{Binding SendDefaultCommand}" Text="Запись старт"  WidthRequest="130" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendDefaultCommand}" Text="Проверка Ta/рекуп"  WidthRequest="180" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendDefaultCommand}" Text="Калибровка"  WidthRequest="130" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendDefaultCommand}" Text="Эл калорифер"  WidthRequest="130" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendDefaultCommand}" Text="Сброс значений"  WidthRequest="140" HeightRequest="30"  Margin="10,0,0,0"/>
         </HorizontalStackLayout>
-        <Label Text="{Binding SystemMessage}"
-                                      HorizontalOptions="Start" Margin="5,0,0,0" Grid.Column="1" Grid.Row="3"  Grid.ColumnSpan="12"/>
-        <CollectionView ItemsSource="{Binding CBaseEntity.ExcelEntities}" HeightRequest="400" Grid.Row="6" Grid.RowSpan="4" Grid.ColumnSpan="18" 
+        <!--#endregion-->
+        <Label Text="{Binding SystemMessage,StringFormat='Сообщение: {0}'}" HorizontalOptions="Start" Margin="5,0,0,0" Grid.Column="1" Grid.Row="5"  Grid.ColumnSpan="18"
+                                                             IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <CollectionView ItemsSource="{Binding CBaseEntity.ExcelEntities}" HeightRequest="350" Grid.Row="9" Grid.RowSpan="1" Grid.ColumnSpan="18" 
                                                                                            IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
             <CollectionView.ItemTemplate>
                 <DataTemplate>

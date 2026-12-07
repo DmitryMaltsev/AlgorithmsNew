@@ -546,41 +546,41 @@ namespace Android_Silver.Pages
         private void ExecuteTurnOffMode(object obj)
         {
             int[] index = { 0 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
         private void ExecuteMinMode(object obj)
         {
             int[] index = { 1 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
         private void ExecuteNormal(object obj)
         {
             int[] index = { 2 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
         private void ExecuteMaxMode(object obj)
         {
             int[] index = { 3 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
         private void ExecuteKitchenMode(object obj)
         {
             int[] index = { 4 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
         private void ExecuteVacationMode(object obj)
         {
             int[] index = { 5 };
-            CTcpClientService.SetCommandToServer(19, index);
+            CTcpClientService.SendCommandToServer(19, index);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
@@ -590,7 +590,7 @@ namespace Android_Silver.Pages
             CPictureSet.SelectModesPics[6].Current = COtherSettings.IsScheduler ? CPictureSet.SelectModesPics[6].Selected : CPictureSet.SelectModesPics[6].Default;
             int indexBuf = COtherSettings.IsScheduler ? 1 : 0;
             int[] index = { indexBuf };
-            CTcpClientService.SetCommandToServer(24, index);
+            CTcpClientService.SendCommandToServer(24, index);
             // CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
 
@@ -630,14 +630,14 @@ namespace Android_Silver.Pages
         private void ExecuteKitchenCancel(object obj)
         {
             int[] values = { CModesEntities.Mode2ValuesList[1].TimeModeValues[0].Minute, 0, 1 };
-            CTcpClientService.SetCommandToServer(144, values);
+            CTcpClientService.SendCommandToServer(144, values);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage); ;
         }
 
         private void ExecuteKitchenOk(object obj)
         {
             int[] values = { CModesEntities.Mode2ValuesList[1].TimeModeValues[0].Minute, 1, 0 };
-            CTcpClientService.SetCommandToServer(144, values);
+            CTcpClientService.SendCommandToServer(144, values);
             CActivePagesEntities.SetActivePageState(ActivePageState.MainPage);
         }
         #endregion
@@ -707,7 +707,7 @@ namespace Android_Silver.Pages
             {
                 int[] values = { M1Values.SupplySP.Value, M1Values.ExhaustDisb.Value, (int)M1Values.TempSP.Value,
                     M1Values.ThreshPerc.Value, M1Values.SFanCorr.Value, M1Values.EFanCorr.Value };
-                CTcpClientService.SetCommandToServer(M1Values.StartAddress, values);
+                CTcpClientService.SendCommandToServer(M1Values.StartAddress, values);
                 // CActivePagesEntities.SetActivePageState(ActivePageState.SettingsPage);
             }
         }
@@ -884,7 +884,7 @@ namespace Android_Silver.Pages
         {
 
             int[] arr = { 1 };
-            CTcpClientService.SetCommandToServer(64, arr);
+            CTcpClientService.SendCommandToServer(64, arr);
         }
         #endregion
 
@@ -927,7 +927,7 @@ namespace Android_Silver.Pages
             int isSpecMode = COtherSettings.IsSpecMode ? 1 : 0;
             int isScheduler = CFBs.OtherSettings.IsScheduler ? 1 : 0;
             int[] val = { HumiditySP, isScheduler, ContactMode1Buf.Num, isSpecMode };
-            CTcpClientService.SetCommandToServer(23, val);
+            CTcpClientService.SendCommandToServer(23, val);
         }
 
 
@@ -1039,7 +1039,7 @@ namespace Android_Silver.Pages
                 }
                 Task.Run(() => _fileSystemService.SaveToFileAsync("updater", CFBs.CUpdater.FileContent.ToString()));
                 CFBs.CUpdater.ReadyToWriteUpdate = false;
-                CTcpClientService.SetCommandToServer(167, vals);
+                CTcpClientService.SendCommandToServer(167, vals);
             }
             else
             {
@@ -1141,7 +1141,7 @@ namespace Android_Silver.Pages
         private void ExecuteReset(object obj)
         {
             int[] reset = { CFBs.CUpdater.AutoUpdIndex };
-            CTcpClientService.SetCommandToServer(168, reset);
+            CTcpClientService.SendCommandToServer(168, reset);
         }
 
         private void ExecuteDownload(object obj)
@@ -1250,7 +1250,7 @@ namespace Android_Silver.Pages
         private void ExecuteChangeFilter(object obj)
         {
             int[] vals = { 1 };
-            CTcpClientService.SetCommandToServer(163, vals);
+            CTcpClientService.SendCommandToServer(163, vals);
         }
 
         private void ExecuteBootloaderSet(object obj)
@@ -1364,7 +1364,7 @@ namespace Android_Silver.Pages
             if (TValues != null)
             {
                 int[] values = { TValues.DayNum, TValues.Hour, TValues.Minute, TValues.CMode1.Num };
-                CTcpClientService.SetCommandToServer(TValues.WriteAddress, values);
+                CTcpClientService.SendCommandToServer(TValues.WriteAddress, values);
                 int val = TValues.Mode2Num == 2 ? 0 : 1;
                 CActivePagesEntities.SetActivePageState(ActivePageState.ShedulerPage, val);
             }
@@ -1398,7 +1398,7 @@ namespace Android_Silver.Pages
         private void ExecuteOkHumidity(object obj)
         {
             int[] vals = { HumiditySP };
-            CTcpClientService.SetCommandToServer(165, vals);
+            CTcpClientService.SendCommandToServer(165, vals);
             CActivePagesEntities.SetActivePageState(ActivePageState.OtherSettingsPage);
         }
         #endregion
@@ -1468,7 +1468,7 @@ namespace Android_Silver.Pages
         private void ExecuteTimeOk(object obj)
         {
             int[] vals = { _timeBuffer.Year, _timeBuffer.Month, _timeBuffer.Day, _timeBuffer.Hour, _timeBuffer.Minute };
-            CTcpClientService.SetCommandToServer(57, vals);
+            CTcpClientService.SendCommandToServer(57, vals);
             CActivePagesEntities.SetActivePageState(ActivePageState.OtherSettingsPage);
         }
         #endregion

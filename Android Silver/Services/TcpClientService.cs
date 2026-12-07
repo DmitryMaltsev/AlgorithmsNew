@@ -6,6 +6,8 @@ using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.ViewModels;
 
+using DocumentFormat.OpenXml.Drawing.Diagrams;
+
 using Microsoft.Maui.Controls;
 
 using System.Net.Sockets;
@@ -199,7 +201,7 @@ namespace Android_Silver.Services
                 _ethernetEntities.CMessageState = MessageStates.UserMessage;
             }
             else
-            if (_ethernetEntities.PagesTab == 1 || _ethernetEntities.PagesTab == 3)
+            if (_ethernetEntities.PagesTab == 1)
             {
                 if (_servActivePageEntities.IsControllerCheckPage)
                 {
@@ -218,6 +220,26 @@ namespace Android_Silver.Services
                 else
                     _ethernetEntities.CMessageState = MessageStates.ServiceMessage1;
             }
+            else
+            if (_ethernetEntities.PagesTab == 3)
+            {
+                if (_ethernetEntities.CMessageState == MessageStates.ServiceMessage1)
+                {
+                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage2;
+                }
+                else
+                if (_ethernetEntities.CMessageState == MessageStates.ServiceMessage2)
+                {
+                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage3;
+                }
+                else
+               if (_ethernetEntities.CMessageState == MessageStates.ServiceMessage3)
+                {
+                    _ethernetEntities.CMessageState = MessageStates.ControllerCheck;
+                }
+                else
+                    _ethernetEntities.CMessageState = MessageStates.ServiceMessage1;
+            }
             if (_ethernetEntities.PagesTab == 2)
             {
                 if (_mqttEntitty.MQTTInited == 1)
@@ -228,8 +250,8 @@ namespace Android_Silver.Services
                 {
                     _ethernetEntities.CMessageState = MessageStates.UserMessage;
                 }
-
             }
+
         }
 
         private string GetMessageToServer()
@@ -622,7 +644,7 @@ namespace Android_Silver.Services
         /// </summary>
         /// <param name="address"></param>
         /// <param name="values"></param>
-        public void SetCommandToServer(int address, int[] values)
+        public void SendCommandToServer(int address, int[] values)
         {
             if (_ethernetEntities.CMessageState != MessageStates.UpdaterMessage)
             {
@@ -640,7 +662,7 @@ namespace Android_Silver.Services
         {
             int specActive = val ? 1 : 0;
             int[] vals = { specActive };
-            SetCommandToServer(166, vals);
+            SendCommandToServer(166, vals);
         }
         #endregion
     }

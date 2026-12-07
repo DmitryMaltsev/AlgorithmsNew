@@ -380,7 +380,7 @@ namespace Android_Silver.ViewModels
                         values[i] = mItem.StrSetsCollection[i].CPickVal;
                     }
                 }
-                CTcpClientService.SetCommandToServer(mItem.Address, values);
+                CTcpClientService.SendCommandToServer(mItem.Address, values);
             }
         }
         #endregion
@@ -417,7 +417,7 @@ namespace Android_Silver.ViewModels
             else
                 val = (int)((cStroke.CVal - 0.5 / Math.Pow(10, cStroke.ValScale)) * Math.Pow(10, cStroke.ValScale));
             int[] arr = { val };
-            CTcpClientService.SetCommandToServer(cStroke.Entry2Address, arr);
+            CTcpClientService.SendCommandToServer(cStroke.Entry2Address, arr);
         }
 
         private void ExecuteSetSwitch(StrSet cStroke)
@@ -426,7 +426,7 @@ namespace Android_Silver.ViewModels
             CFBs.CControllerCheck.ServosOverridesList[cStroke.SwitchIndex] = cStroke.SwitchIsOn;
             CFBs.CControllerCheck.SetOverrides();
             int[] arr = { CFBs.CControllerCheck.OverrideIsActive1, CFBs.CControllerCheck.OverrideIsActive2 };
-            CTcpClientService.SetCommandToServer(CMenusEntities.ETH_CONTROLLER_SWITCH_ADDR, arr);
+            CTcpClientService.SendCommandToServer(CMenusEntities.ETH_CONTROLLER_SWITCH_ADDR, arr);
         }
     }
 }

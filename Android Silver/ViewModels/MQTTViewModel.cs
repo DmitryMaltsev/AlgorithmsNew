@@ -160,7 +160,7 @@ namespace Android_Silver.ViewModels
                         case MQTTStates.SetControllerInit:
                             {
                                 int[] arr = { 1 };
-                                CTcpClientService.SetCommandToServer(149, arr);
+                                CTcpClientService.SendCommandToServer(149, arr);
                                 if (await CTcpClientService.SendCommand(""))
                                 {
                                     CMQTTEntity.States = MQTTStates.SetServerInfo;

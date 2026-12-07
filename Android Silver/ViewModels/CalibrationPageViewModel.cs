@@ -14,6 +14,7 @@ using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using System.Threading.Tasks;
 using System.Timers;
 using System.Windows.Input;
 
@@ -90,6 +91,9 @@ namespace Android_Silver.ViewModels
         public ICommand HomeCommand { get; set; }
 
         public ICommand SendDefaultCommand { get; set; }
+
+        public ICommand CheckTaRecupCommand { get; set; }
+
         ExcelService _excelService { get; set; }
 
         public PicturesSet CPictureSet { get; set; }
@@ -100,22 +104,24 @@ namespace Android_Silver.ViewModels
         public TcpClientService CTcpClientService { get; set; }
         private FileSystemService _fileSystemService { get; set; }
         private MenusEntities _menuEntities { get; set; }
-        private FBs _fbs;
+        public FBs CFBs { get; set; }
 
         CalibrationEntity _calibrationEntity;
 
         System.Timers.Timer _sendTimer;
+        System.Timers.Timer _taTimer;
         public CalibrationPageViewModel()
         {
             CreateReportCommand = new Command(ExecuteCreateReport);
             HomeCommand = new Command(ExecuteHome);
             SendDefaultCommand = new Command(ExecuteSendDefault);
             StartPageConnectCommand = new Command(ExecuteStartPageConnect);
+            CheckTaRecupCommand = new Command(ExecuteCheckTaRecup);
             _excelService = DIContainer.Resolve<ExcelService>();
             CActivePagesEntities = DIContainer.Resolve<ServiceActivePagesEntities>();
             CPictureSet = DIContainer.Resolve<PicturesSet>();
             CEthernetEntities = DIContainer.Resolve<EthernetEntities>();
-            _fbs = DIContainer.Resolve<FBs>();
+            CFBs = DIContainer.Resolve<FBs>();
             CTcpClientService = DIContainer.Resolve<TcpClientService>();
             _fileSystemService = DIContainer.Resolve<FileSystemService>();
             _menuEntities = DIContainer.Resolve<MenusEntities>();
@@ -139,10 +145,11 @@ namespace Android_Silver.ViewModels
             CTcpClientService.ClientDisconnected += ClientDisconnectedCallback;
             _sendTimer = new System.Timers.Timer(1000);
             _sendTimer.Elapsed += _sendTimer_Elapsed;
+
+            _taTimer = new System.Timers.Timer(1000);
+            _taTimer.Elapsed += _taTimer_Elapsed;
+            //CFBs.CSensors.OutdoorTemp
         }
-
-
-
 
         public void SetActivePageIfNeed()
         {
@@ -198,6 +205,12 @@ namespace Android_Silver.ViewModels
             _sendTimer.Start();
         }
 
+        private void ExecuteCheckTaRecup(object obj)
+        {
+            SystemMessage = "Проверка датчиков температуры и рекуператора";
+            _taTimer.Start();
+        }
+
         async private void ExecuteStartPageConnect()
         {
             CEthernetEntities.ConnectIP =
@@ -226,6 +239,8 @@ namespace Android_Silver.ViewModels
             }
         }
 
+
+
         private void ExecuteHome(object obj)
         {
             CActivePagesEntities.SetActivePageState(SActivePageState.BaseSettingsPage);
@@ -242,8 +257,48 @@ namespace Android_Silver.ViewModels
 
         #endregion
 
-
         #region Timer callback
+
+        private void _taTimer_Elapsed(object sender, ElapsedEventArgs e)
+        {
+            if (_taTimer.Enabled)
+                _taTimer.Stop();
+            if (_calibrationEntity.FanAccepted && _calibrationEntity.DefaultSendStep == 0 && _calibrationEntity.DataSended)
+            {
+                _calibrationEntity.DefaultSendStep = 1;
+                _calibrationEntity.DataSended = false;
+                _calibrationEntity.FanAccepted = false;
+                SystemMessage = "Данные для вентилятора отправлены";
+            }
+            else
+             if (_calibrationEntity.ConfigAccepted && _calibrationEntity.DefaultSendStep == 1 && _calibrationEntity.DataSended)
+            {
+                _calibrationEntity.DefaultSendStep = 2;
+                _calibrationEntity.DataSended = false;
+                _calibrationEntity.ConfigAccepted = false;
+                SystemMessage = "Данные для конфигурации отправлены";
+            }
+
+            if (_calibrationEntity.DefaultSendStep == 0)
+            {
+                CTcpClientService.SendCommandToServer(833, new int[] { 4 });
+            }
+            else
+            if (_calibrationEntity.DefaultSendStep == 1)
+            {
+                CTcpClientService.SendCommandToServer(871, new int[] { 33 });
+            }
+               
+           
+            if (CFBs.CInputsOutputs.ET1.Value != 1 && CFBs.CInputsOutputs.ET1.Value != 2
+                && CFBs.CInputsOutputs.ET2.Value != 1 && CFBs.CInputsOutputs.ET2.Value != 2)
+            {
+
+            }
+            if (!_taTimer.Enabled)
+                _taTimer.Start();
+        }
+
         private void _sendTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_sendTimer.Enabled)
@@ -252,6 +307,7 @@ namespace Android_Silver.ViewModels
             {
                 _calibrationEntity.DefaultSendStep = 1;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.FanAccepted = false;
                 SystemMessage = "Данные для вентилятора отправлены";
             }
             else
@@ -259,6 +315,7 @@ namespace Android_Silver.ViewModels
             {
                 _calibrationEntity.DefaultSendStep = 2;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.ConfigAccepted = false;
                 SystemMessage = "Данные для конфигурации отправлены";
             }
             else
@@ -266,31 +323,36 @@ namespace Android_Silver.ViewModels
             {
                 _calibrationEntity.DefaultSendStep = 3;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.RecupAccepted = false;
                 SystemMessage = "Данные для рекуператора отправлены";
             }
             if (_calibrationEntity.TaSpAccepted && _calibrationEntity.DefaultSendStep == 3 && _calibrationEntity.DataSended)
             {
                 _calibrationEntity.DefaultSendStep = 4;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.TaSpAccepted = false;
                 SystemMessage = "Данные для настроек термоанемометров отправлены";
             }
             if (_calibrationEntity.ModesAccepted && _calibrationEntity.DefaultSendStep == 4 && _calibrationEntity.DataSended)
             {
                 _calibrationEntity.DefaultSendStep = 5;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.ModesAccepted = false;
                 SystemMessage = "Данные для уставок режимов отправлены";
             }
             if (_calibrationEntity.TaCalibrateAccepted && _calibrationEntity.DefaultSendStep == 5 && _calibrationEntity.DataSended)
             {
                 _calibrationEntity.DefaultSendStep = 6;
                 _calibrationEntity.DataSended = false;
+                _calibrationEntity.TaCalibrateAccepted = false;
                 SystemMessage = "Данные для калибровки термоанемометров отправлены";
             }
-            if (_calibrationEntity.RecupCurrentAccepted && _calibrationEntity.DefaultSendStep == 4 && _calibrationEntity.DataSended)
+            if (_calibrationEntity.RecupCurrentAccepted && _calibrationEntity.DefaultSendStep == 6 && _calibrationEntity.DataSended)
             {
                 _calibrationEntity.DefaultSendStep = 7;
                 _calibrationEntity.DataSended = false;
-                SystemMessage = "Данные профилей рекуператоров отправлены";
+                _calibrationEntity.RecupCurrentAccepted = false;
+                //SystemMessage = "Данные профилей рекуператоров отправлены";
             }
 
             switch (_calibrationEntity.DefaultSendStep)
@@ -314,9 +376,9 @@ namespace Android_Silver.ViewModels
                                 SystemMessage = "Ошибка функция снижения оборотов. ID=" + 3;
                                 return;
                             }
-                            int[] data = { sFanFlow,eFanFlow, _fbs.CFans.LowLimitBan,_fbs.CFans.HighLimitBan,_fbs.CFans.PressureFailureDelay,
-                            _fbs.CFans.FanFailureDelay,decrFanConfig};
-                            CTcpClientService.SetCommandToServer(_menuEntities.ETH_FAN_SETTINGS_ADDR, data);
+                            int[] data = { sFanFlow,eFanFlow, CFBs.CFans.LowLimitBan,CFBs.CFans.HighLimitBan,CFBs.CFans.PressureFailureDelay,
+                            CFBs.CFans.FanFailureDelay,decrFanConfig};
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_FAN_SETTINGS_ADDR, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
@@ -393,7 +455,7 @@ namespace Android_Silver.ViewModels
                                 return;
                             }
                             int[] data = { ET1, ET2, OUT1, OUT2, AR1, AR2, AR3, ehConfig, recupConfig, eFanConfig, thermostatConfig };
-                            CTcpClientService.SetCommandToServer(_menuEntities.ETH_CONFIG_SETTINGS_ADDR, data);
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONFIG_SETTINGS_ADDR, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
@@ -403,8 +465,8 @@ namespace Android_Silver.ViewModels
                         if (!_calibrationEntity.DataSended)
                         {
                             bool sucess = false;
-                            (sucess, int reductKoef) = ReturnValueByIndex(id: 34, min: _fbs.CRecup.ReductKoef.Min, max: _fbs.CRecup.ReductKoef.Max,
-                                scale: _fbs.CRecup.ReductKoef.NumChr);
+                            (sucess, int reductKoef) = ReturnValueByIndex(id: 34, min: CFBs.CRecup.ReductKoef.Min, max: CFBs.CRecup.ReductKoef.Max,
+                                scale: CFBs.CRecup.ReductKoef.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка коэффициента редукции. ID=" + 34;
@@ -416,9 +478,9 @@ namespace Android_Silver.ViewModels
                                 SystemMessage = "Ошибка  Максимальной частоты рекуператора. ID=" + 35;
                                 return;
                             }
-                            int tEffSP = ReturnRoundedData(_fbs.CRecup.TEffSP.Value, _fbs.CRecup.TEffSP.NumChr);
-                            int[] data = { reductKoef, tEffSP, _fbs.CRecup.EffFailValue, _fbs.CRecup.EffFailDelay, maxHz };
-                            CTcpClientService.SetCommandToServer(_menuEntities.ETH_RECUP_SETTINGS_ADDR + 2, data);
+                            int tEffSP = ReturnRoundedData(CFBs.CRecup.TEffSP.Value, CFBs.CRecup.TEffSP.NumChr);
+                            int[] data = { reductKoef, tEffSP, CFBs.CRecup.EffFailValue, CFBs.CRecup.EffFailDelay, maxHz };
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_RECUP_SETTINGS_ADDR + 2, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
@@ -428,48 +490,48 @@ namespace Android_Silver.ViewModels
                         if (!_calibrationEntity.DataSended)
                         {
                             bool sucess = false;
-                            (sucess, int fanControlType) = ReturnValueByIndex(id: 45, min: _fbs.SupCalibrateThm.FanControlType.Min,
-                                                                            max: _fbs.SupCalibrateThm.FanControlType.Max,
-                                                                            scale: _fbs.SupCalibrateThm.FanControlType.NumChr);
+                            (sucess, int fanControlType) = ReturnValueByIndex(id: 45, min: CFBs.SupCalibrateThm.FanControlType.Min,
+                                                                            max: CFBs.SupCalibrateThm.FanControlType.Max,
+                                                                            scale: CFBs.SupCalibrateThm.FanControlType.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка режима работы вентиляторов CAV/DC. ID=" + 45;
                                 return;
                             }
-                            (sucess, int kPolKoef) = ReturnValueByIndex(id: 46, min: _fbs.ThmSps.KPolKoef.Min,
-                                                max: _fbs.ThmSps.KPolKoef.Max,
-                                                scale: _fbs.ThmSps.KPolKoef.NumChr);
+                            (sucess, int kPolKoef) = ReturnValueByIndex(id: 46, min: CFBs.ThmSps.KPolKoef.Min,
+                                                max: CFBs.ThmSps.KPolKoef.Max,
+                                                scale: CFBs.ThmSps.KPolKoef.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка Коэф. К грязного фильтра. ID=" + 46;
                                 return;
                             }
-                            (sucess, int bPolKoef) = ReturnValueByIndex(id: 47, min: _fbs.ThmSps.BPolKoef.Min,
-                                              max: _fbs.ThmSps.BPolKoef.Max,
-                                              scale: _fbs.ThmSps.BPolKoef.NumChr);
+                            (sucess, int bPolKoef) = ReturnValueByIndex(id: 47, min: CFBs.ThmSps.BPolKoef.Min,
+                                              max: CFBs.ThmSps.BPolKoef.Max,
+                                              scale: CFBs.ThmSps.BPolKoef.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка Коэф. B грязного фильтра. ID=" + 47;
                                 return;
                             }
-                            (sucess, int kClKoef) = ReturnValueByIndex(id: 48, min: _fbs.ThmSps.KClKoef.Min,
-                                               max: _fbs.ThmSps.KClKoef.Max,
-                                               scale: _fbs.ThmSps.KClKoef.NumChr);
+                            (sucess, int kClKoef) = ReturnValueByIndex(id: 48, min: CFBs.ThmSps.KClKoef.Min,
+                                               max: CFBs.ThmSps.KClKoef.Max,
+                                               scale: CFBs.ThmSps.KClKoef.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка Коэф. К чистого фильтра. ID=" + 48;
                                 return;
                             }
-                            (sucess, int bClKoef) = ReturnValueByIndex(id: 49, min: _fbs.ThmSps.BClKoef.Min,
-                                              max: _fbs.ThmSps.BClKoef.Max,
-                                              scale: _fbs.ThmSps.BClKoef.NumChr);
+                            (sucess, int bClKoef) = ReturnValueByIndex(id: 49, min: CFBs.ThmSps.BClKoef.Min,
+                                              max: CFBs.ThmSps.BClKoef.Max,
+                                              scale: CFBs.ThmSps.BClKoef.NumChr);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка Коэф. B чистого фильтра. ID=" + 49;
                                 return;
                             }
-                            int[] data = { fanControlType, 0, 0, 0, 0, 0, 0, 0, 0, 0, _fbs.ThmSps.ITaReg.Value, kPolKoef, bPolKoef, kClKoef, bClKoef };
-                            CTcpClientService.SetCommandToServer(_menuEntities.ETH_THM_SETTINGS_ADDR, data);
+                            int[] data = { fanControlType, 0, 0, 0, 0, 0, 0, 0, 0, 0, CFBs.ThmSps.ITaReg.Value, kPolKoef, bPolKoef, kClKoef, bClKoef };
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_THM_SETTINGS_ADDR, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
@@ -582,7 +644,7 @@ namespace Android_Silver.ViewModels
                                 sFanSpNorm,eFanSpNorm, tempSpNorm, ehThreshholdNorm,0,0,
                                 sFanSpMax, eFanSpMax, tempSpMax, ehThreshholdMax,0,0,
                                 sFanSpKitchen, eFanSpKitchen, tempSpKitchen,ehThreshholdKitchen };
-                            CTcpClientService.SetCommandToServer(33, data);
+                            CTcpClientService.SendCommandToServer(33, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
@@ -636,43 +698,43 @@ namespace Android_Silver.ViewModels
                                 return;
                             }
                             //Калибровочные расходы притока
-                            (sucess, int sFlowCalibrate0) = ReturnValueByIndex(id: 91, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate0) = ReturnValueByIndex(id: 91, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 0, м3/ч, c. ID=" + 91;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate1) = ReturnValueByIndex(id: 92, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate1) = ReturnValueByIndex(id: 92, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 1, м3/ч, c. ID=" + 92;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate2) = ReturnValueByIndex(id: 93, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate2) = ReturnValueByIndex(id: 93, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 2, м3/ч, c. ID=" + 93;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate3) = ReturnValueByIndex(id: 94, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate3) = ReturnValueByIndex(id: 94, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 3, м3/ч, c. ID=" + 94;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate4) = ReturnValueByIndex(id: 95, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate4) = ReturnValueByIndex(id: 95, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 4, м3/ч, c. ID=" + 95;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate5) = ReturnValueByIndex(id: 96, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate5) = ReturnValueByIndex(id: 96, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока 5, м3/ч, c. ID=" + 96;
                                 return;
                             }
-                            (sucess, int sFlowCalibrate6) = ReturnValueByIndex(id: 97, min: 0, max: 65535, scale: 2);
+                            (sucess, int sFlowCalibrate6) = ReturnValueByIndex(id: 97, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода притока Max, м3/ч, c. ID=" + 97;
@@ -722,43 +784,43 @@ namespace Android_Silver.ViewModels
                                 return;
                             }
                             //Калибровочные расходы вытяжки
-                            (sucess, int eFlowCalibrate0) = ReturnValueByIndex(id: 105, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate0) = ReturnValueByIndex(id: 105, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 0, м3/ч, c. ID=" + 105;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate1) = ReturnValueByIndex(id: 106, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate1) = ReturnValueByIndex(id: 106, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 1, м3/ч, c. ID=" + 106;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate2) = ReturnValueByIndex(id: 107, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate2) = ReturnValueByIndex(id: 107, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 2, м3/ч, c. ID=" + 107;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate3) = ReturnValueByIndex(id: 108, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate3) = ReturnValueByIndex(id: 108, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 3, м3/ч, c. ID=" + 108;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate4) = ReturnValueByIndex(id: 109, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate4) = ReturnValueByIndex(id: 109, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 4, м3/ч, c. ID=" + 109;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate5) = ReturnValueByIndex(id: 110, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate5) = ReturnValueByIndex(id: 110, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки 5, м3/ч, c. ID=" + 110;
                                 return;
                             }
-                            (sucess, int eFlowCalibrate6) = ReturnValueByIndex(id: 111, min: 0, max: 65535, scale: 2);
+                            (sucess, int eFlowCalibrate6) = ReturnValueByIndex(id: 111, min: 0, max: 65535, scale: 0);
                             if (!sucess)
                             {
                                 SystemMessage = "Ошибка калиб. расхода вытяжки Max, м3/ч, c. ID=" + 111;
@@ -766,15 +828,279 @@ namespace Android_Silver.ViewModels
                             }
                             int[] data = {sDeltaCalibrate0,sDeltaCalibrate1,sDeltaCalibrate2,sDeltaCalibrate3,sDeltaCalibrate4,sDeltaCalibrate5,sDeltaCalibrate6,
                             sFlowCalibrate0,sFlowCalibrate1,sFlowCalibrate2,sFlowCalibrate3,sFlowCalibrate4,sFlowCalibrate5,sFlowCalibrate6,
-                            eDeltaCalibrate0,sDeltaCalibrate1,sDeltaCalibrate2,eDeltaCalibrate3,eDeltaCalibrate4,eDeltaCalibrate5,eDeltaCalibrate6,
+                            eDeltaCalibrate0,eDeltaCalibrate1,eDeltaCalibrate2,eDeltaCalibrate3,eDeltaCalibrate4,eDeltaCalibrate5,eDeltaCalibrate6,
                             eFlowCalibrate0,eFlowCalibrate1,eFlowCalibrate2,eFlowCalibrate3,eFlowCalibrate4,eFlowCalibrate5,eFlowCalibrate6};
-                            CTcpClientService.SetCommandToServer(_menuEntities.ETH_CALIBRATE_THM_ADDR, data);
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CALIBRATE_THM_ADDR + 6, data);
                             _calibrationEntity.DataSended = true;
                         }
                     }
                     break;
                 case 6:
                     {
+                        if (!_calibrationEntity.DataSended)
+                        {
+                            bool sucess = false;
+                            //Коэффициенты профиля 0
+                            (sucess, int iStart0) = ReturnValueByIndex(id: 136, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 0, c. ID=" + 136;
+                                return;
+                            }
+                            (sucess, int iCont0) = ReturnValueByIndex(id: 137, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 0, c. ID=" + 137;
+                                return;
+                            }
+                            (sucess, int kp0) = ReturnValueByIndex(id: 138, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 0, c. ID=" + 138;
+                                return;
+                            }
+                            (sucess, int ki0) = ReturnValueByIndex(id: 139, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 0, c. ID=" + 139;
+                                return;
+                            }
+                            //Коэффициенты профиля 1
+                            (sucess, int iStart1) = ReturnValueByIndex(id: 140, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 1, c. ID=" + 140;
+                                return;
+                            }
+                            (sucess, int iCont1) = ReturnValueByIndex(id: 141, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 1, c. ID=" + 141;
+                                return;
+                            }
+                            (sucess, int kp1) = ReturnValueByIndex(id: 142, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 1, c. ID=" + 142;
+                                return;
+                            }
+                            (sucess, int ki1) = ReturnValueByIndex(id: 143, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 1, c. ID=" + 143;
+                                return;
+                            }
+                            //Коэффициенты профиля 2
+                            (sucess, int iStart2) = ReturnValueByIndex(id: 144, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 2, c. ID=" + 144;
+                                return;
+                            }
+                            (sucess, int iCont2) = ReturnValueByIndex(id: 145, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 2, c. ID=" + 145;
+                                return;
+                            }
+                            (sucess, int kp2) = ReturnValueByIndex(id: 146, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 2, c. ID=" + 146;
+                                return;
+                            }
+                            (sucess, int ki2) = ReturnValueByIndex(id: 147, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 2, c. ID=" + 147;
+                                return;
+                            }
+                            //Коэффициенты профиля 3
+                            (sucess, int iStart3) = ReturnValueByIndex(id: 148, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 3, c. ID=" + 148;
+                                return;
+                            }
+                            (sucess, int iCont3) = ReturnValueByIndex(id: 149, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 3, c. ID=" + 149;
+                                return;
+                            }
+                            (sucess, int kp3) = ReturnValueByIndex(id: 150, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 3, c. ID=" + 150;
+                                return;
+                            }
+                            (sucess, int ki3) = ReturnValueByIndex(id: 151, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 3, c. ID=" + 151;
+                                return;
+                            }
+                            //Коэффициенты профиля 4
+                            (sucess, int iStart4) = ReturnValueByIndex(id: 152, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 4, c. ID=" + 152;
+                                return;
+                            }
+                            (sucess, int iCont4) = ReturnValueByIndex(id: 153, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 4, c. ID=" + 153;
+                                return;
+                            }
+                            (sucess, int kp4) = ReturnValueByIndex(id: 154, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 4, c. ID=" + 154;
+                                return;
+                            }
+                            (sucess, int ki4) = ReturnValueByIndex(id: 155, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 4, c. ID=" + 155;
+                                return;
+                            }
+                            //Коэффициенты профиля 5
+                            (sucess, int iStart5) = ReturnValueByIndex(id: 156, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 5, c. ID=" + 156;
+                                return;
+                            }
+                            (sucess, int iCont5) = ReturnValueByIndex(id: 157, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 5, c. ID=" + 157;
+                                return;
+                            }
+                            (sucess, int kp5) = ReturnValueByIndex(id: 158, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 5, c. ID=" + 158;
+                                return;
+                            }
+                            (sucess, int ki5) = ReturnValueByIndex(id: 159, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 5, c. ID=" + 159;
+                                return;
+                            }
+                            //Коэффициенты профиля 6
+                            (sucess, int iStart6) = ReturnValueByIndex(id: 160, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 6, c. ID=" + 160;
+                                return;
+                            }
+                            (sucess, int iCont6) = ReturnValueByIndex(id: 161, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 6, c. ID=" + 161;
+                                return;
+                            }
+                            (sucess, int kp6) = ReturnValueByIndex(id: 162, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 6, c. ID=" + 162;
+                                return;
+                            }
+                            (sucess, int ki6) = ReturnValueByIndex(id: 163, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 6, c. ID=" + 163;
+                                return;
+                            }
+                            //Коэффициенты профиля 7
+                            (sucess, int iStart7) = ReturnValueByIndex(id: 164, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 7, c. ID=" + 164;
+                                return;
+                            }
+                            (sucess, int iCont7) = ReturnValueByIndex(id: 165, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 7, c. ID=" + 165;
+                                return;
+                            }
+                            (sucess, int kp7) = ReturnValueByIndex(id: 166, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 7, c. ID=" + 166;
+                                return;
+                            }
+                            (sucess, int ki7) = ReturnValueByIndex(id: 167, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 7, c. ID=" + 167;
+                                return;
+                            }
+                            //Коэффициенты профиля 8
+                            (sucess, int iStart8) = ReturnValueByIndex(id: 168, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 8, c. ID=" + 168;
+                                return;
+                            }
+                            (sucess, int iCont8) = ReturnValueByIndex(id: 169, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 8, c. ID=" + 169;
+                                return;
+                            }
+                            (sucess, int kp8) = ReturnValueByIndex(id: 170, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 8, c. ID=" + 170;
+                                return;
+                            }
+                            (sucess, int ki8) = ReturnValueByIndex(id: 171, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 8, c. ID=" + 171;
+                                return;
+                            }
+                            //Коэффициенты профиля 9
+                            (sucess, int iStart9) = ReturnValueByIndex(id: 172, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока запуска профиля 9, c. ID=" + 172;
+                                return;
+                            }
+                            (sucess, int iCont9) = ReturnValueByIndex(id: 173, min: 0, max: 4, scale: 1);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка cилы тока работы профиля 9, c. ID=" + 173;
+                                return;
+                            }
+                            (sucess, int kp9) = ReturnValueByIndex(id: 174, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка P коэф профиля 9, c. ID=" + 174;
+                                return;
+                            }
+                            (sucess, int ki9) = ReturnValueByIndex(id: 175, min: 0, max: 100, scale: 2);
+                            if (!sucess)
+                            {
+                                SystemMessage = "Ошибка I коэф профиля 9, c. ID=" + 175;
+                                return;
+                            }
+                            int[] data = {iStart0,iCont0,kp0,ki0, iStart1, iCont1, kp1, ki1,
+                            iStart2,iCont2,kp2,ki2,iStart3,iCont3,kp3,ki3,iStart4,iCont4,kp4,ki4,iStart5,iCont5,kp5,ki5,
+                            iStart6,iCont6,kp6,ki6,iStart7,iCont7,kp7,ki7,iStart8,iCont8,kp8,ki8,iStart9,iCont9,kp9,ki9,};
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_RECUP_CURRENTSETTINGS_ADDR, data);
+                            _calibrationEntity.DataSended = true;
+                        }
+                    }
+                    break;
+                case 7:
+                    {
+                        SystemMessage = "Все данные успешно отправлены";
                         return;
                     }
             }

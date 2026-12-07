@@ -19,6 +19,9 @@ namespace Android_Silver.Entities
         internal bool DataSended = false;
         internal bool ModesAccepted = false;
         internal int DefaultSendStep = 0;
+        internal bool RecupOvrAccepted = false;
+        internal bool RecupOverStarted = false;
+
 
         internal void Reset()
         {
@@ -31,6 +34,8 @@ namespace Android_Silver.Entities
             DataSended = false;
             ModesAccepted = false;
             DefaultSendStep = 0;
+            RecupOvrAccepted = false;
+            RecupOverStarted = false;
         }
     }
 }

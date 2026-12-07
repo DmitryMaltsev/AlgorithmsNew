@@ -2744,6 +2744,10 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CControllerCheck.OverrideIsActive2 = buffer;
+                if(startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 1 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.RecupOvrAccepted = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 2 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 2 + _menusEntities.WriteOffset)
@@ -3053,6 +3057,10 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CRecup.RecPerc = buffer;
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 39 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.RecupOverStarted = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 40 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 40 + _menusEntities.WriteOffset)

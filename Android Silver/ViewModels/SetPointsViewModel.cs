@@ -90,7 +90,7 @@ namespace Android_Silver.ViewModels
         async void ExecuteOk(object obj)
         {
             int[] values = { M1Values.SupplySP.Value, M1Values.ExhaustSP.Value, (int)M1Values.TempSP.Value, M1Values.ThreshPerc.Value };
-            _tcpClientService.SetCommandToServer(M1Values.StartAddress, values);
+            _tcpClientService.SendCommandToServer(M1Values.StartAddress, values);
             await Shell.Current.GoToAsync("mainPage");
         }
 
