@@ -271,21 +271,21 @@ namespace Android_Silver.Services
                         break;
                     case MessageStates.ServiceMessage1:
                         {
-                            //1, 44, 1, 24
-                            _readValuesArr = new byte[] { 1, 3, 1, 44, 0, 250 };
+                            //180
+                            _readValuesArr = new byte[] { 1, 3, 1, 44, 0, 180 };
 
                         }
                         break;
                     case MessageStates.ServiceMessage2:
                         {
-                            //_readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
-                            _readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
+                            //
+                            _readValuesArr = new byte[] { 1, 3, 1, 224, 0, 180 };
                         }
                         break;
                     case MessageStates.ServiceMessage3:
                         {
                             // _readValuesArr = new byte[] { 1, 3, 2, 38, 0, 250 };
-                            _readValuesArr = new byte[] { 1, 3, 3, 32, 0, 32 };
+                            _readValuesArr = new byte[] { 1, 3, 2, 148, 0, 172 };
                         }
                         break;
                     case MessageStates.ControllerCheck:

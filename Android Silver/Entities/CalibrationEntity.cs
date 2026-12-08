@@ -8,8 +8,10 @@ using System.Threading.Tasks;
 
 namespace Android_Silver.Entities
 {
+
     internal class CalibrationEntity
     {
+        internal bool DataRecieved = false;
         internal bool FanAccepted = false;
         internal bool RecupAccepted = false;
         internal bool ConfigAccepted = false;
@@ -19,10 +21,13 @@ namespace Android_Silver.Entities
         internal bool DataSended = false;
         internal bool ModesAccepted = false;
         internal int DefaultSendStep = 0;
-        internal bool RecupOvrAccepted = false;
-        internal bool RecupOverStarted = false;
-
-
+        internal int TimerCounter = 0;
+        internal int TaTimerCounter = 0;
+        internal float STaDelta = 0;
+        internal float ETaDelta = 0;
+        internal float TDelta = 0;
+        internal int TimerCounterLimit { get; private set; } = 15;
+        internal int TaTimerLimit { get; private set; } = 80;
         internal void Reset()
         {
             FanAccepted = false;
@@ -34,8 +39,33 @@ namespace Android_Silver.Entities
             DataSended = false;
             ModesAccepted = false;
             DefaultSendStep = 0;
-            RecupOvrAccepted = false;
-            RecupOverStarted = false;
+            TimerCounter = 0;
+            DataRecieved = false;
+            TaTimerCounter = 0;
+            STaDelta = 0;
+            ETaDelta = 0;
+            TDelta = 0;
         }
+
+        internal bool TimerInLimits()
+        {
+            if (TimerCounter >= TimerCounterLimit)
+                return false;
+            return true;
+        }
+
+        internal bool TaTimerInLimits()
+        {
+            if (TimerCounter >= TaTimerLimit)
+                return false;
+            return true;
+        }
+
+        internal void ResetTimers()
+        {
+            TimerCounter = 0;
+            TaTimerCounter = 0;
+        }
+
     }
 }

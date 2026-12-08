@@ -94,6 +94,8 @@ namespace Android_Silver.ViewModels
 
         public ICommand CheckTaRecupCommand { get; set; }
 
+        public ICommand OnOffFansCommand { get; set; }
+
         ExcelService _excelService { get; set; }
 
         public PicturesSet CPictureSet { get; set; }
@@ -110,6 +112,7 @@ namespace Android_Silver.ViewModels
 
         System.Timers.Timer _sendTimer;
         System.Timers.Timer _taTimer;
+        System.Timers.Timer _fansTimer;
         public CalibrationPageViewModel()
         {
             CreateReportCommand = new Command(ExecuteCreateReport);
@@ -117,6 +120,7 @@ namespace Android_Silver.ViewModels
             SendDefaultCommand = new Command(ExecuteSendDefault);
             StartPageConnectCommand = new Command(ExecuteStartPageConnect);
             CheckTaRecupCommand = new Command(ExecuteCheckTaRecup);
+            OnOffFansCommand = new Command(ExecuteOnOffFans);
             _excelService = DIContainer.Resolve<ExcelService>();
             CActivePagesEntities = DIContainer.Resolve<ServiceActivePagesEntities>();
             CPictureSet = DIContainer.Resolve<PicturesSet>();
@@ -148,8 +152,12 @@ namespace Android_Silver.ViewModels
 
             _taTimer = new System.Timers.Timer(1000);
             _taTimer.Elapsed += _taTimer_Elapsed;
+            _fansTimer = new System.Timers.Timer(1000);
+            _fansTimer.Elapsed += _fansTimer_Elapsed;
             //CFBs.CSensors.OutdoorTemp
         }
+
+  
 
         public void SetActivePageIfNeed()
         {
@@ -207,8 +215,16 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteCheckTaRecup(object obj)
         {
+            _calibrationEntity.Reset();
             SystemMessage = "Проверка датчиков температуры и рекуператора";
             _taTimer.Start();
+        }
+
+        private void ExecuteOnOffFans(object obj)
+        {
+            _calibrationEntity.Reset();
+            SystemMessage = "Включение/выключение вентиляторов";
+            _fansTimer.Start();
         }
 
         async private void ExecuteStartPageConnect()
@@ -259,42 +275,137 @@ namespace Android_Silver.ViewModels
 
         #region Timer callback
 
+        private void _fansTimer_Elapsed(object sender, ElapsedEventArgs e)
+        {
+            if (_fansTimer.Enabled)
+                _fansTimer.Stop();
+
+
+            if (!_fansTimer.Enabled)
+                _fansTimer.Start();
+        }
         private void _taTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_taTimer.Enabled)
                 _taTimer.Stop();
-            if (_calibrationEntity.FanAccepted && _calibrationEntity.DefaultSendStep == 0 && _calibrationEntity.DataSended)
-            {
-                _calibrationEntity.DefaultSendStep = 1;
-                _calibrationEntity.DataSended = false;
-                _calibrationEntity.FanAccepted = false;
-                SystemMessage = "Данные для вентилятора отправлены";
-            }
-            else
-             if (_calibrationEntity.ConfigAccepted && _calibrationEntity.DefaultSendStep == 1 && _calibrationEntity.DataSended)
-            {
-                _calibrationEntity.DefaultSendStep = 2;
-                _calibrationEntity.DataSended = false;
-                _calibrationEntity.ConfigAccepted = false;
-                SystemMessage = "Данные для конфигурации отправлены";
-            }
 
-            if (_calibrationEntity.DefaultSendStep == 0)
-            {
-                CTcpClientService.SendCommandToServer(833, new int[] { 4 });
-            }
-            else
-            if (_calibrationEntity.DefaultSendStep == 1)
-            {
-                CTcpClientService.SendCommandToServer(871, new int[] { 33 });
-            }
-               
-           
-            if (CFBs.CInputsOutputs.ET1.Value != 1 && CFBs.CInputsOutputs.ET1.Value != 2
-                && CFBs.CInputsOutputs.ET2.Value != 1 && CFBs.CInputsOutputs.ET2.Value != 2)
-            {
+            int status = GetTaStepResults();
+            if (status == 2)
+                return;
 
+            if (!_calibrationEntity.DataSended)
+            {
+                switch (_calibrationEntity.DefaultSendStep)
+                {
+                    case 0:
+                        {
+                            List<float> tempsList = new List<float>();
+                            if (CFBs.CInputsOutputs.ET1.Value == 1 || CFBs.CInputsOutputs.ET1.Value == 2
+                                || CFBs.CInputsOutputs.ET2.Value == 1 || CFBs.CInputsOutputs.ET2.Value == 2)
+                                tempsList.Add(CFBs.CSensors.ReturnTemp.Value.Value);
+                            if (CFBs.CEConfig.FanExhaustConfig == 1)
+                            {
+                                tempsList.Add(CFBs.CSensors.TempH2.Value.Value);
+                                tempsList.Add(CFBs.CSensors.TempC2.Value.Value);
+                                tempsList.Add(CFBs.CSensors.RoomTemp.Value.Value);
+                            }
+                            tempsList.Add(CFBs.CSensors.OutdoorTemp.Value.Value);
+                            tempsList.Add(CFBs.CSensors.SupTemp.Value.Value);
+                            tempsList.Add(CFBs.CSensors.TempH1.Value.Value);
+                            tempsList.Add(CFBs.CSensors.TempC1.Value.Value);
+                            float minval = tempsList.Min();
+                            float maxval = tempsList.Max();
+                            _calibrationEntity.TDelta = maxval - minval;
+                            SystemMessage = "Датчики температуры находятся в диапазоне " + _calibrationEntity.TDelta.ToString();
+                            _calibrationEntity.DefaultSendStep = 1;
+                        }
+                        break;
+                    case 1:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 4 });
+                            SystemMessage = "Перевод рекуператора в оверрайд";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 2:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 40, new int[] { 33 });
+                            SystemMessage = "Запуск рекуператора";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 3:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR, new int[] { 9216 });
+                            SystemMessage = "Перевод термоанемометров в оверрайд";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 4:
+                        {
+
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 24, new int[] { 100 });
+                            SystemMessage = "Включение термоанемоментра притока";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 5:
+                        {
+                            _calibrationEntity.TaTimerCounter++;
+                            if (!_calibrationEntity.TaTimerInLimits())
+                            {
+                                CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 24, new int[] { 0 });
+                                _calibrationEntity.STaDelta = CFBs.CSensors.TempH1.Value.Value - CFBs.CSensors.TempC1.Value.Value;
+                                SystemMessage = "Дельта температур=" + _calibrationEntity.STaDelta.ToString() + " Выключение. термоанемоментра притока";
+                                _calibrationEntity.DataSended = true;
+                                _calibrationEntity.ResetTimers();
+                            }
+                        }
+                        break;
+                    case 6:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 30, new int[] { 100 });
+                            SystemMessage = "Включение термоанемометра вытяжки";
+                            _calibrationEntity.DataSended = true;
+                            _calibrationEntity.ResetTimers();
+                        }
+                        break;
+                    case 7:
+                        {
+                            _calibrationEntity.TaTimerCounter++;
+                            if (!_calibrationEntity.TaTimerInLimits())
+                            {
+                                CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 30, new int[] { 0 });
+                                _calibrationEntity.ETaDelta = CFBs.CSensors.TempH2.Value.Value - CFBs.CSensors.TempC2.Value.Value;
+                                SystemMessage = "Дельта температур=" + _calibrationEntity.ETaDelta.ToString() + ". Выключение термоанемоментра вытяжки";
+                                _calibrationEntity.DataSended = true;
+                                _calibrationEntity.ResetTimers();
+                            }
+                        }
+                        break;
+                    case 8:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR, new int[] { 0 });
+                            SystemMessage = "Перевод термоанемометров из оверрайд";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 9:
+                        {
+                            CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 0 });
+                            SystemMessage = "Выключение оверрайда рекуператора";
+                            _calibrationEntity.DataSended = true;
+                        }
+                        break;
+                    case 10:
+                        {
+                            SystemMessage = "Результат: Макс дельта=" + _calibrationEntity.TDelta + ". Дельта Ta1=" + _calibrationEntity.STaDelta.ToString()
+                                + ". Дельта Та2=" + _calibrationEntity.ETaDelta.ToString();
+                            return;
+                        }
+                }
             }
+            _calibrationEntity.TimerCounter++;
             if (!_taTimer.Enabled)
                 _taTimer.Start();
         }
@@ -1119,7 +1230,7 @@ namespace Android_Silver.ViewModels
             return (false, 0);
         }
 
-        int ReturnRoundedData(float val, int scale)
+        private int ReturnRoundedData(float val, int scale)
         {
             int result = 0;
             if (val > 0)
@@ -1127,6 +1238,49 @@ namespace Android_Silver.ViewModels
             else
                 result = (int)((val - 0.5 / Math.Pow(10, scale)) * Math.Pow(10, scale));
             return result;
+        }
+
+        private int GetTaStepResults()
+        {
+            List<string> acceptMessageList = new List<string>() { "", "", "Рекуператор переведен в режим овр", "Рекуператор запущен" };
+            List<string> diclineMessageList = new List<string>() { "", "", "Рекуператор переведен в режим овр выход по таймеру ошибки",
+                                                                                        "Рекуператор запущен выход по таймеру ошибки",
+                                                                                         "Термоанемометр онлайн ошибка"};
+            int statusNum = SetStep();
+            if (statusNum == 0)
+            {
+                //SystemMessage = acceptMessageList[_calibrationEntity.DefaultSendStep];
+                return 0;
+            }
+            else
+            if (statusNum == 2)
+            {
+                //SystemMessage = diclineMessageList[_calibrationEntity.DefaultSendStep];
+                return 2;
+            }
+            return 1;
+        }
+
+        private int SetStep()
+        {
+            if (_calibrationEntity.DataSended)
+            {
+                _calibrationEntity.TimerCounter++;
+                if (!_calibrationEntity.TimerInLimits())
+                {
+                    return 2;
+                }
+                if (_calibrationEntity.DataRecieved)
+                {
+
+                    _calibrationEntity.DefaultSendStep++;
+                    _calibrationEntity.ResetTimers();
+                    _calibrationEntity.DataSended = false;
+                    _calibrationEntity.DataRecieved = false;
+                    return 0;
+                }
+            }
+            return 1;
         }
     }
     #endregion

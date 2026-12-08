@@ -204,7 +204,6 @@ namespace Android_Silver.Services
                 return startIndex;
             }
             #endregion
-
             #region Иконки
             if (startAddr == 29)
             {
@@ -934,7 +933,6 @@ namespace Android_Silver.Services
                 _fbs.CUpdater.SetFWCur(_fbs.CUpdater.FWVerCur);
                 return startIndex;
             }
-
             if (startAddr == 154)
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
@@ -2738,15 +2736,19 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CControllerCheck.OverrideIsActive1 = buffer;
+                if(startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 1 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 1 + _menusEntities.WriteOffset)
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CControllerCheck.OverrideIsActive2 = buffer;
-                if(startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 1 + _menusEntities.WriteOffset)
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 1 + _menusEntities.WriteOffset)
                 {
-                    _calibrationEntity.RecupOvrAccepted = true;
+                    _calibrationEntity.DataRecieved = true;
                 }
                 return startIndex;
             }
@@ -2979,6 +2981,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 24 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 24 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CControllerCheck.STaVal, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 24 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 25 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 25 + _menusEntities.WriteOffset)
@@ -3009,6 +3015,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 30 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 30 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_fbs.CControllerCheck.ETaVal, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 30 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 31 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 31 + _menusEntities.WriteOffset)
@@ -3057,15 +3067,15 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CRecup.RecPerc = buffer;
-                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 39 + _menusEntities.WriteOffset)
-                {
-                    _calibrationEntity.RecupOverStarted = true;
-                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 40 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 40 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CControllerCheck.FreqHz, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 40 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 41 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 41 + _menusEntities.WriteOffset)
