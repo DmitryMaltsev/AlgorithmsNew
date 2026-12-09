@@ -231,7 +231,13 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteFindCalibrate(object obj)
         {
-            throw new NotImplementedException();
+            var pickOptions = new PickOptions
+            {
+                PickerTitle = "Выберите bin файл прошивки",
+            };
+            var fileResult = FilePicker.Default.PickAsync(pickOptions);
+            // Создаем таймер
+          
         }
         private void ExecuteCreateReport(object obj)
         {
