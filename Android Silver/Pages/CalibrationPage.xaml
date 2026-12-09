@@ -41,7 +41,12 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <!--#region StartPage -->
-        <Label Text="{Binding CEthernetEntities.EthernetMessage}" Grid.Row="2" Style="{StaticResource CommonLabel}" IsVisible="{Binding CActivePagesEntities.IsStartPage}" />
+        <HorizontalStackLayout   Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="16" VerticalOptions="Center" HorizontalOptions="Center" Margin="5,0,5,0">
+            <Label Text="Путь к файлу 'Калибровка_чеклист.xlsx'" Margin="0,0,20,0"/>
+            <Button Text="Обзор" Command="{Binding FindCalibratePathCommand}" HeightRequest="30" />
+            <Label Text="{Binding Path}" Margin="20,0,0,0" IsEnabled="False"/>
+        </HorizontalStackLayout>
+        <Label Text="{Binding CEthernetEntities.EthernetMessage}" Grid.Row="3" Style="{StaticResource CommonLabel}" IsVisible="{Binding CActivePagesEntities.IsStartPage}" />
         <Border  Grid.Row="4" Grid.RowSpan="2" Grid.Column="3"  IsVisible="{Binding CActivePagesEntities.IsStartPage}" Style="{StaticResource PassBorder}">
             <Border.StrokeShape>
                 <RoundRectangle/>
@@ -156,7 +161,7 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
-        <Label Text="{Binding CEthernetEntities.SystemMessage}"
+        <Label Text="{Binding CEthernetEntities.SystemMessage,StringFormat='Сообщение: {0}'}"
                                              HorizontalOptions="Start" Margin="5,0,0,0" Grid.Column="1" Grid.Row="16"  Grid.ColumnSpan="12"/>
     </Grid>
 </ContentPage>

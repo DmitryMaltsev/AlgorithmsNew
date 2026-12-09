@@ -1,9 +1,5 @@
 ﻿using Android_Silver.Entities;
-
 using System.Text;
-
-using static System.Net.Mime.MediaTypeNames;
-
 namespace Android_Silver.Services
 {
     public class FileSystemService

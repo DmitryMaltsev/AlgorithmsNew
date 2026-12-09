@@ -83,6 +83,19 @@ namespace Android_Silver.ViewModels
             }
         }
 
+        private string _path = "E:\\Projects\\Algoritms\\AlgorithmsNewBase\\Android Silver\\Docs\\Калибровка_чеклист.xlsx";
+
+        public string Path
+        {
+            get { return _path; }
+            set
+            {
+                _path = value;
+                OnPropertyChanged(nameof(Path));
+            }
+        }
+
+
         #endregion
 
         public ICommand CreateReportCommand { get; set; }
@@ -95,6 +108,8 @@ namespace Android_Silver.ViewModels
         public ICommand CheckTaRecupCommand { get; set; }
 
         public ICommand OnOffFansCommand { get; set; }
+
+        public ICommand FindCalibratePathCommand { get; set; }
 
         ExcelService _excelService { get; set; }
 
@@ -121,6 +136,7 @@ namespace Android_Silver.ViewModels
             StartPageConnectCommand = new Command(ExecuteStartPageConnect);
             CheckTaRecupCommand = new Command(ExecuteCheckTaRecup);
             OnOffFansCommand = new Command(ExecuteOnOffFans);
+            FindCalibratePathCommand = new Command(ExecuteFindCalibrate);
             _excelService = DIContainer.Resolve<ExcelService>();
             CActivePagesEntities = DIContainer.Resolve<ServiceActivePagesEntities>();
             CPictureSet = DIContainer.Resolve<PicturesSet>();
@@ -130,21 +146,33 @@ namespace Android_Silver.ViewModels
             _fileSystemService = DIContainer.Resolve<FileSystemService>();
             _menuEntities = DIContainer.Resolve<MenusEntities>();
             _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
-            string path = "E:\\Projects\\Algoritms\\AlgorithmsNewBase\\Android Silver\\Docs\\Калибровка_чеклист.xlsx";
+
+            string result = _fileSystemService.ReadFromFile("Calibrate");
+            if (!result.Contains("Could not find file"))
+            {
+                Path = result;
+            }
             string sheet = "Матрица установок";
             string range = "A5:EA50";
             _baseEntities = new();
-            List<List<string>> baseData = _excelService.GetCellsValue(path, sheet, range);
-            SetBaseDatasValue(baseData);
+            (List<List<string>> baseData, string message) = _excelService.GetCellsValue(Path, sheet, range);
+            if (message == "ok")
+                SetBaseDatasValue(baseData);
+            else
+                CEthernetEntities.SystemMessage = "Укажите папку с файлом 'Калибровка_чеклист.xlsx'";
             sheet = "Проверяющие";
             range = "A1:A40";
-            List<List<string>> names = _excelService.GetCellsValue(path, sheet, range);
-            InspectorNames.Clear();
-            foreach (var name in names)
+            (List<List<string>> names, message) = _excelService.GetCellsValue(Path, sheet, range);
+            if (message == "ok")
             {
-                InspectorNames.Add(name[0]);
+                InspectorNames.Clear();
+                foreach (var name in names)
+                {
+                    InspectorNames.Add(name[0]);
+                }
+                CInspectorName = InspectorNames[0];
             }
-            CInspectorName = InspectorNames[0];
+
             CTcpClientService.ClientDisconnected -= ClientDisconnectedCallback;
             CTcpClientService.ClientDisconnected += ClientDisconnectedCallback;
             _sendTimer = new System.Timers.Timer(1000);
@@ -154,10 +182,9 @@ namespace Android_Silver.ViewModels
             _taTimer.Elapsed += _taTimer_Elapsed;
             _fansTimer = new System.Timers.Timer(1000);
             _fansTimer.Elapsed += _fansTimer_Elapsed;
-            //CFBs.CSensors.OutdoorTemp
         }
 
-  
+ 
 
         public void SetActivePageIfNeed()
         {
@@ -201,6 +228,11 @@ namespace Android_Silver.ViewModels
         }
 
         #region Execute methods
+
+        private void ExecuteFindCalibrate(object obj)
+        {
+            throw new NotImplementedException();
+        }
         private void ExecuteCreateReport(object obj)
         {
             throw new NotImplementedException();

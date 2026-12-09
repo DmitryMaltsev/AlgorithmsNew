@@ -1,35 +1,41 @@
 ﻿using ClosedXML.Excel;
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
 namespace Android_Silver.Services
 {
     public class ExcelService
     {
-        public List<List<string>> GetCellsValue(string path, string sheetName, string rangeAddress)
+        public (List<List<string>>,string) GetCellsValue(string path, string sheetName, string rangeAddress)
         {
             List<List<string>> values2List = new();
-            using (var workBook = new XLWorkbook(path))
+            string message = "ok";
+            try
             {
-                if (workBook.Worksheets.TryGetWorksheet(sheetName, out IXLWorksheet sheet))
+                using (var workBook = new XLWorkbook(path))
                 {
-                    IXLRange range = sheet.Range(rangeAddress);
-                    foreach (IXLRangeRow row in range.RowsUsed())
+                    if (workBook.Worksheets.TryGetWorksheet(sheetName, out IXLWorksheet sheet))
                     {
-                        List<string> valuesList = new List<string>();
-                        foreach (var cell in row.CellsUsed())
+                        IXLRange range = sheet.Range(rangeAddress);
+                        foreach (IXLRangeRow row in range.RowsUsed())
                         {
-                            valuesList.Add(cell.Value.ToString());
+                            List<string> valuesList = new List<string>();
+                            foreach (var cell in row.CellsUsed())
+                            {
+                                valuesList.Add(cell.Value.ToString());
+                            }
+                            values2List.Add(valuesList);
                         }
-                        values2List.Add(valuesList);
                     }
-                };
+                    ;
+                }
             }
-            return values2List;
+            catch (Exception ex)
+            {
+
+                message = ex.Message;
+
+            }
+ 
+            return (values2List, message);
         }
     }
 }
