@@ -123,11 +123,14 @@ namespace Android_Silver.ViewModels
         private MenusEntities _menuEntities { get; set; }
         public FBs CFBs { get; set; }
 
+        private FilesEntities _filesEntities { get; set; }
+
         CalibrationEntity _calibrationEntity;
 
         System.Timers.Timer _sendTimer;
         System.Timers.Timer _taTimer;
         System.Timers.Timer _fansTimer;
+        private IDispatcherTimer _fileResultTimer { get; set; }
         public CalibrationPageViewModel()
         {
             CreateReportCommand = new Command(ExecuteCreateReport);
@@ -146,33 +149,9 @@ namespace Android_Silver.ViewModels
             _fileSystemService = DIContainer.Resolve<FileSystemService>();
             _menuEntities = DIContainer.Resolve<MenusEntities>();
             _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
+            _filesEntities = DIContainer.Resolve<FilesEntities>();
 
-            string result = _fileSystemService.ReadFromFile("Calibrate");
-            if (!result.Contains("Could not find file"))
-            {
-                Path = result;
-            }
-            string sheet = "Матрица установок";
-            string range = "A5:EA50";
-            _baseEntities = new();
-            (List<List<string>> baseData, string message) = _excelService.GetCellsValue(Path, sheet, range);
-            if (message == "ok")
-                SetBaseDatasValue(baseData);
-            else
-                CEthernetEntities.SystemMessage = "Укажите папку с файлом 'Калибровка_чеклист.xlsx'";
-            sheet = "Проверяющие";
-            range = "A1:A40";
-            (List<List<string>> names, message) = _excelService.GetCellsValue(Path, sheet, range);
-            if (message == "ok")
-            {
-                InspectorNames.Clear();
-                foreach (var name in names)
-                {
-                    InspectorNames.Add(name[0]);
-                }
-                CInspectorName = InspectorNames[0];
-            }
-
+            GetDataFromExcel();
             CTcpClientService.ClientDisconnected -= ClientDisconnectedCallback;
             CTcpClientService.ClientDisconnected += ClientDisconnectedCallback;
             _sendTimer = new System.Timers.Timer(1000);
@@ -184,7 +163,7 @@ namespace Android_Silver.ViewModels
             _fansTimer.Elapsed += _fansTimer_Elapsed;
         }
 
- 
+
 
         public void SetActivePageIfNeed()
         {
@@ -235,10 +214,18 @@ namespace Android_Silver.ViewModels
             {
                 PickerTitle = "Выберите bin файл прошивки",
             };
-            var fileResult = FilePicker.Default.PickAsync(pickOptions);
+            _filesEntities.CFileResult = FilePicker.Default.PickAsync(pickOptions);
             // Создаем таймер
-          
+            _fileResultTimer = Dispatcher.GetForCurrentThread().CreateTimer();
+            _fileResultTimer.Interval = TimeSpan.FromSeconds(1);
+            _fileResultTimer.Tick -= OnTimerTick;
+            _fileResultTimer.Tick += OnTimerTick;
+            _filesEntities.FileIsReading = true;
+            _fileResultTimer.Start();
+
         }
+
+
         private void ExecuteCreateReport(object obj)
         {
             throw new NotImplementedException();
@@ -1255,6 +1242,71 @@ namespace Android_Silver.ViewModels
             }
             if (!_sendTimer.Enabled)
                 _sendTimer.Start();
+        }
+
+        private void OnTimerTick(object sender, EventArgs e)
+        {
+            if (_filesEntities.CFileResult != null && _filesEntities.CFileResult.IsCompleted)
+            {
+                try
+                {
+                    string path = _filesEntities.CFileResult.Result.FullPath;
+                    if (path.EndsWith("Calibrate_Check.xlsx"))
+                    {
+                        CEthernetEntities.SystemMessage = "Файл найден";
+                        _fileSystemService.SaveToFileAsync("Calibrate", path).GetAwaiter().GetResult();
+                        Path = path;
+                        GetDataFromExcel();
+                    }
+                    else
+                    {
+                        CEthernetEntities.SystemMessage = "Неверный файл";
+                    }
+                }
+                catch
+                {
+                    CEthernetEntities.SystemMessage = "Ошибка поиска файла";
+                    _fileResultTimer.Stop();
+                }
+                finally
+                {
+                    _filesEntities.FileIsReading = false;
+                    _fileResultTimer.Stop();
+                }
+            }
+        }
+
+        private void GetDataFromExcel()
+        {
+            string result = _fileSystemService.ReadFromFile("Calibrate");
+            if (!result.Contains("Could not find file"))
+            {
+                Path = result;
+            }
+            string sheet = "Матрица установок";
+            string range = "A5:EA50";
+            _baseEntities = new();
+            (List<List<string>> baseData, string message) = _excelService.GetCellsValue(Path, sheet, range);
+            if (message == "ok")
+            {
+                SetBaseDatasValue(baseData);
+                CEthernetEntities.SystemMessage = "Файл 'Calibrate_Check.xlsx' успешно загружен";
+            }
+            else
+                CEthernetEntities.SystemMessage = "Укажите папку с файлом 'Calibrate_Check.xlsx'";
+            sheet = "Проверяющие";
+            range = "A1:A40";
+            (List<List<string>> names, message) = _excelService.GetCellsValue(Path, sheet, range);
+            if (message == "ok")
+            {
+                InspectorNames.Clear();
+                foreach (var name in names)
+                {
+                    InspectorNames.Add(name[0]);
+                }
+                CInspectorName = InspectorNames[0];
+            }
+
         }
 
         private (bool, int) ReturnValueByIndex(int id, float min, float max, int scale)

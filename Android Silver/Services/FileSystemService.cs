@@ -31,7 +31,7 @@ namespace Android_Silver.Services
             try
             {
                 string path = Path.Combine(FileSystem.AppDataDirectory, fileName);
-                using (StreamReader reader = new StreamReader(path, Encoding.ASCII))
+                using (StreamReader reader = new StreamReader(path, Encoding.UTF8))
                 {
                     string result = reader.ReadToEnd();
                     return result;
