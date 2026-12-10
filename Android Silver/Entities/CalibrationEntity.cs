@@ -23,11 +23,13 @@ namespace Android_Silver.Entities
         internal int DefaultSendStep = 0;
         internal int TimerCounter = 0;
         internal int TaTimerCounter = 0;
+        internal int CalibrateTimerCounter = 0;
         internal float STaDelta = 0;
         internal float ETaDelta = 0;
         internal float TDelta = 0;
         internal int TimerCounterLimit { get; private set; } = 15;
-        internal int TaTimerLimit { get; private set; } = 80;
+        internal int TaTimerLimit { get; private set; } = 25;
+        internal int CalibrateTimerLimit { get; private set; } = 100;
         internal void Reset()
         {
             FanAccepted = false;
@@ -42,6 +44,7 @@ namespace Android_Silver.Entities
             TimerCounter = 0;
             DataRecieved = false;
             TaTimerCounter = 0;
+            CalibrateTimerCounter = 0;
             STaDelta = 0;
             ETaDelta = 0;
             TDelta = 0;
@@ -61,10 +64,18 @@ namespace Android_Silver.Entities
             return true;
         }
 
+        internal bool CalibrateTimerInLimits()
+        {
+            if (CalibrateTimerCounter >= CalibrateTimerLimit)
+                return false;
+            return true;
+        }
+
         internal void ResetTimers()
         {
             TimerCounter = 0;
             TaTimerCounter = 0;
+            CalibrateTimerCounter = 0;
         }
 
     }

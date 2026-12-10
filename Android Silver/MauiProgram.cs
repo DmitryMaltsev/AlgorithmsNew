@@ -3,6 +3,10 @@ using CommunityToolkit.Maui.Storage;
 
 using Microsoft.Extensions.Logging;
 
+using OxyPlot.Maui.Skia;
+
+using SkiaSharp.Views.Maui.Controls.Hosting;
+
 namespace Android_Silver
 {
     public static class MauiProgram
@@ -13,6 +17,8 @@ namespace Android_Silver
             builder
                 .UseMauiApp<App>()
                 .UseMauiCommunityToolkit()
+                .UseOxyPlotSkia()
+                .UseSkiaSharp()
                 .ConfigureFonts(fonts =>
                 {
                     fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

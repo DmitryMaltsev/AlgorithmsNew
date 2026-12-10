@@ -14,8 +14,8 @@ namespace Android_Silver
         {
             var window = base.CreateWindow(activationState);
 
-            const int newWidth = 800;
-            const int newHeight = 800;
+            const int newWidth = 1000;
+            const int newHeight = 1000;
 
             window.Width = newWidth;
             window.Height = newHeight;

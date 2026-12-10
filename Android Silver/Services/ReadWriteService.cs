@@ -5,7 +5,6 @@ using Android_Silver.Entities.MQTT;
 using Android_Silver.Entities.ValuesEntities;
 using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
-
 using System.Collections;
 
 namespace Android_Silver.Services
@@ -145,6 +144,10 @@ namespace Android_Silver.Services
                 if (m1Index < 8)
                 {
                     _modesEntities.SetMode1ValuesByIndex(m1Index);
+                    if(startAddr == 19 + _menusEntities.WriteOffset)
+                    {
+                        _calibrationEntity.DataRecieved= true;
+                    }
                 }
                 return startIndex;
             }
@@ -284,6 +287,10 @@ namespace Android_Silver.Services
             if (startAddr == 41 || startAddr == 41 + _menusEntities.WriteOffset)
             {
                 GetFloatValueResult(_modesEntities.Mode1ValuesList[2].TempSP, value, ref startIndex);
+                if(startAddr == 41 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == 42 || startAddr == 42 + _menusEntities.WriteOffset)
@@ -1077,6 +1084,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 5 || startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 5 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CCommonSetPoints.SeasonMode, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_COMMON_SETTINGS_ADDR + 5 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved=true;
+                }
                 return startIndex;
             }
             ////Уставка режима года
@@ -2736,7 +2747,7 @@ namespace Android_Silver.Services
             {
                 ushort buffer = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
                 _fbs.CControllerCheck.OverrideIsActive1 = buffer;
-                if(startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + _menusEntities.WriteOffset)
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + _menusEntities.WriteOffset)
                 {
                     _calibrationEntity.DataRecieved = true;
                 }
@@ -3050,6 +3061,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 36 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 36 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CControllerCheck.SFanPerc, value, ref startIndex);
+                if(startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 36 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 37 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 37 + _menusEntities.WriteOffset)
@@ -3061,6 +3076,10 @@ namespace Android_Silver.Services
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 38 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 38 + _menusEntities.WriteOffset)
             {
                 GetIntValueResult(_fbs.CControllerCheck.EFanPerc, value, ref startIndex);
+                if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 38 + _menusEntities.WriteOffset)
+                {
+                    _calibrationEntity.DataRecieved = true;
+                }
                 return startIndex;
             }
             if (startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 39 || startAddr == _menusEntities.ETH_CONTROLLER_CHECK_ADDR + 39 + _menusEntities.WriteOffset)

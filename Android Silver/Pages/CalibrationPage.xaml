@@ -2,7 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="Android_Silver.Pages.CalibrationPage"
+             xmlns:oxy ="clr-namespace:OxyPlot.Maui.Skia;assembly=OxyPlot.Maui.Skia"
              Title="CalibrationPage">
+    <ContentPage.Resources>
+        <Style TargetType="Label" x:Key="PathLabel">
+            <Setter Property="HorizontalTextAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,20,0"/>
+            <Setter Property="Grid.ColumnSpan" Value="3"/>
+        </Style>
+    </ContentPage.Resources>
     <Grid x:Name="mainPageGrid" ColumnSpacing="20" RowSpacing="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
@@ -41,11 +49,7 @@
             <ColumnDefinition Width="*"/>
         </Grid.ColumnDefinitions>
         <!--#region StartPage -->
-        <HorizontalStackLayout   Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Grid.ColumnSpan="16" VerticalOptions="Center" HorizontalOptions="Center" Margin="5,0,5,0">
-            <Label Text="Путь к файлу 'Калибровка_чеклист.xlsx'" Margin="0,0,20,0"/>
-            <Button Text="Обзор" Command="{Binding FindCalibratePathCommand}" HeightRequest="30" />
-            <Label Text="{Binding Path}" Margin="20,0,0,0" IsEnabled="False"/>
-        </HorizontalStackLayout>
+
         <Label Text="{Binding CEthernetEntities.EthernetMessage}" Grid.Row="3" Style="{StaticResource CommonLabel}" IsVisible="{Binding CActivePagesEntities.IsStartPage}" />
         <Border  Grid.Row="4" Grid.RowSpan="2" Grid.Column="3"  IsVisible="{Binding CActivePagesEntities.IsStartPage}" Style="{StaticResource PassBorder}">
             <Border.StrokeShape>
@@ -82,19 +86,28 @@
         <Label Text="Загрузка..." Grid.Row="8" Grid.RowSpan="2" FontSize="30" Style="{StaticResource CommonLabel}" IsVisible="{Binding CActivePagesEntities.IsLoadingPage}"/>
         <!--#endregion-->
 
-        <HorizontalStackLayout Grid.Row="0" Grid.ColumnSpan="18" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
-            <Label Text="ФИО" WidthRequest="130" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
-            <Label Text="Серийный номер" WidthRequest="150" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
-            <Label Text="Установка" WidthRequest="180" HeightRequest="40" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
-        </HorizontalStackLayout>
+        <!--#region Определение путей -->
+        <Label Text="Путь к файлу Калибровки" Style="{StaticResource PathLabel}" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Button Text="Обзор" Grid.Column="2" Grid.ColumnSpan="2"  Command="{Binding FindCalibratePathCommand}" HeightRequest="30" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding Path}" Grid.Column="4" Grid.ColumnSpan="5" IsEnabled="False"  Style="{StaticResource PathLabel}" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+
+        <Label Text="Путь отчета" Grid.Column="8"  Style="{StaticResource PathLabel}" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Button Text="Обзор" Grid.Column="11" Grid.ColumnSpan="2"  Command="{Binding FindReportPathCommand}" HeightRequest="30" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <Label Text="{Binding Path}" Grid.Column="13" Grid.ColumnSpan="5"  IsEnabled="False"  Style="{StaticResource PathLabel}" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <!--#endregion-->
+
         <HorizontalStackLayout Grid.Row="1" Grid.RowSpan="1" Grid.ColumnSpan="18" HeightRequest="50" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
+            <Label Text="ФИО"  VerticalOptions="Center" HorizontalOptions="Center" Margin="10,0,0,0" />
             <Picker ItemsSource="{Binding InspectorNames}" SelectedItem="{Binding CInspectorName}" 
                                                  WidthRequest="130"  HorizontalTextAlignment="Center" Margin="10,0,0,0" />
+            <Label Text="Серийный номер"  HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="10,0,0,0"/>
             <Entry Text="asdasdasda" WidthRequest="150" HorizontalTextAlignment="Center" Margin="10,0,0,0"/>
+            <Label Text="Установка"  HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="10,0,0,0" />
             <Picker ItemsSource="{Binding BaseEntities}" ItemDisplayBinding="{Binding Model.Value}" SelectedItem="{Binding CBaseEntity}" 
                 WidthRequest="180" HorizontalTextAlignment="Center" Margin="10,0,0,0" />
             <Button Command="{Binding CreateReportCommand}" Text="Отчет"  WidthRequest="100" HeightRequest="30"  Margin="10,0,0,0"/>
         </HorizontalStackLayout>
+        
         <!--#region Температуры -->
         <Label Text="{Binding CFBs.CSensors.TempH1.Value.Value,StringFormat='Тгор1={0}°C'}" Grid.Row="2" Grid.Column="1" 
                                                                 Grid.ColumnSpan="4" IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
@@ -117,17 +130,18 @@
         <!--#region Кнопки записи и проверки установок -->
         <HorizontalStackLayout Grid.Row="4" Grid.RowSpan="1" Grid.ColumnSpan="18" HeightRequest="50"  Margin="0,20,0,0" 
                                                             IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
-            <Button Command="{Binding SendDefaultCommand}" Text="Запись старт"  WidthRequest="120" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendDefaultCommand}" Text="Запись старт" WidthRequest="120" HeightRequest="30"  Margin="10,0,0,0"/>
             <Button Command="{Binding CheckTaRecupCommand}" Text="Ta/рекуп"  WidthRequest="100" HeightRequest="30"  Margin="10,0,0,0"/>
-            <Button Command="{Binding CheckTaRecupCommand}" Text="Продувка"  WidthRequest="110" HeightRequest="30"  Margin="10,0,0,0"/>
-            <Button Command="{Binding SendDefaultCommand}" Text="Калибровка"  WidthRequest="120" HeightRequest="30"  Margin="10,0,0,0"/>
-            <Button Command="{Binding SendDefaultCommand}" Text="Эл калорифер"  WidthRequest="130" HeightRequest="30"  Margin="10,0,0,0"/>
-            <Button Command="{Binding SendDefaultCommand}" Text="Сброс значений"  WidthRequest="140" HeightRequest="30"  Margin="10,0,0,0"/>
+            <Label Text="Вкл/выкл вент" HorizontalTextAlignment="Center" VerticalOptions="Center" Margin="10,0,10,0"/>
+            <Switch IsToggled="{Binding SetOnOff}" HorizontalOptions="Start" VerticalOptions="Center" WidthRequest="50" MinimumWidthRequest="0"/>
+            <Button Command="{Binding CalibrateCommand}" Text="Калибровка"  HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding SendEHeaterCommand}" Text="Эл калорифер"  HeightRequest="30"  Margin="10,0,0,0"/>
+            <Button Command="{Binding ResetDefaultCommand}" Text="Сброс значений"  HeightRequest="30"  Margin="10,0,0,0"/>
         </HorizontalStackLayout>
         <!--#endregion-->
         <Label Text="{Binding SystemMessage,StringFormat='Сообщение: {0}'}" HorizontalOptions="Start" Margin="0,10,0,0" Grid.Column="1" Grid.Row="5"  Grid.ColumnSpan="18"
                                                              IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}" HeightRequest="30"/>
-        <CollectionView ItemsSource="{Binding CBaseEntity.ExcelEntities}" HeightRequest="300" Grid.Row="9" Grid.RowSpan="1" Grid.ColumnSpan="18" 
+        <CollectionView ItemsSource="{Binding CBaseEntity.ExcelEntities}" HeightRequest="350" Grid.Row="9" Grid.RowSpan="1" Grid.ColumnSpan="8" 
                                                                                            IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
@@ -161,6 +175,10 @@
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>
+        <oxy:PlotView Model="{Binding CPlotModel}" HeightRequest="200" Grid.Row="8" Grid.Column="8" Grid.ColumnSpan="10"    
+                                                                                    IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
+        <oxy:PlotView Model="{Binding CPlotModel}" HeightRequest="200" Grid.Row="11" Grid.Column="8" Grid.ColumnSpan="10"    
+                                                                            IsVisible="{Binding CActivePagesEntities.IsBaseSettingsPage}"/>
         <Label Text="{Binding CEthernetEntities.SystemMessage,StringFormat='Сообщение: {0}'}"
                                              HorizontalOptions="Start" Margin="5,0,0,0" Grid.Column="1" Grid.Row="16"  Grid.ColumnSpan="12"/>
     </Grid>
