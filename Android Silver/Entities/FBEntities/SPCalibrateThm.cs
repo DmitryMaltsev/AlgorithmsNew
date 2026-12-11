@@ -38,6 +38,7 @@ namespace Android_Silver.Entities.FBEntities
         public FloatValue DeltaHCalibratesLimits;
         public IntValue HotTHmdelayS;
         public IntValue ColdThmDelayS;
+        public Action CalibrateEndedAction;
         public SPCalibrateThm()
         {
             CalibrateMode = new IntValue(0, 5);

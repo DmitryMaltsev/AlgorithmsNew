@@ -37,5 +37,25 @@ namespace Android_Silver.Services
  
             return (values2List, message);
         }
+
+        public string SetCellsValue(string path, string sheetName, string rangeAddress, List<List<string>> data)
+        {
+            string message = "ok";
+            try
+            {
+                using(var workBook = new XLWorkbook())
+                {
+                    var worksheet = workBook.Worksheets.Add(sheetName);
+                    worksheet.Cell(rangeAddress).InsertData(data);
+                    worksheet.Columns().AdjustToContents();
+                    workBook.SaveAs(path);
+                }
+            }
+            catch (Exception ex)
+            {
+                message = ex.Message;
+            }
+            return message;
+        }
     }
 }

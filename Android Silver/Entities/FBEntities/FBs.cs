@@ -38,7 +38,10 @@ namespace Android_Silver.Entities.FBEntities
 
         public InputsOutputs CInputsOutputs { get; set;}
 
-        public Mb2Settings CMb2Settings {  get; set; } 
+        public Mb2Settings CMb2Settings {  get; set; }
+
+        internal Action CalibrateEndedAction;
+
         public FBs()
         {
             CAlarms = new Alarms();
