@@ -1,5 +1,7 @@
 ﻿using Android_Silver.ViewModels;
 
+using CommunityToolkit.Maui.Storage;
+
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +23,8 @@ namespace Android_Silver.Entities
 		}
 
         public Task<FileResult> CFileResult { get; set; }
+
+		public Task<FolderPickerResult> CFolderPickerResult { get; set; }
 
 		public bool FileIsReading { get; set; } = false;
     }

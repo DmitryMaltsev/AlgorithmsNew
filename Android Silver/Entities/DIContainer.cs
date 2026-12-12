@@ -1,4 +1,5 @@
-﻿using Android_Silver.Entities.FBEntities;
+﻿using Android_Silver.Entities.ExcelEntities;
+using Android_Silver.Entities.FBEntities;
 using Android_Silver.Entities.Modes;
 using Android_Silver.Entities.MQTT;
 using Android_Silver.Entities.Visual;
@@ -33,6 +34,7 @@ namespace Android_Silver.Entities
             _container.RegisterSingleton<ExcelService>();
             _container.RegisterSingleton<CalibrationEntity>();
             _container.RegisterSingleton<OxyplotService>();
+            _container.RegisterSingleton<ExcelData>();
         }
 
         public static T Resolve<T>()

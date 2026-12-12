@@ -4,36 +4,19 @@ using Android_Silver.Entities.FBEntities;
 using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.Services;
-
 using CommunityToolkit.Maui.Storage;
-
-using DocumentFormat.OpenXml.Spreadsheet;
-
 using OxyPlot;
-using OxyPlot.Axes;
-using OxyPlot.Legends;
-using OxyPlot.Series;
-
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Timers;
 using System.Windows.Input;
-
-using MarkerType = OxyPlot.MarkerType;
-
-
 namespace Android_Silver.ViewModels
 {
     public class CalibrationPageViewModel : BindableBase
     {
 
         #region Rising properties
-        private ObservableCollection<BaseEntity> _baseEntities;
+        private ObservableCollection<BaseEntity> _baseEntities = new();
         public ObservableCollection<BaseEntity> BaseEntities
         {
             get { return _baseEntities; }
@@ -78,6 +61,18 @@ namespace Android_Silver.ViewModels
                 OnPropertyChanged(nameof(CInspectorName));
             }
         }
+        private string _serialNumber;
+
+        public string SerialNumber
+        {
+            get { return _serialNumber; }
+            set
+            {
+                _serialNumber = value;
+                OnPropertyChanged(nameof(SerialNumber));
+            }
+        }
+
 
         private string _systemMessage;
 
@@ -163,6 +158,7 @@ namespace Android_Silver.ViewModels
         private FilesEntities _filesEntities { get; set; }
         CalibrationEntity _calibrationEntity;
         private OxyplotService _oxyPlotService { get; set; }
+        private ExcelData _excelData { get; set; }
 
 
         System.Timers.Timer _sendTimer;
@@ -172,7 +168,7 @@ namespace Android_Silver.ViewModels
         System.Timers.Timer _calibrateTimer;
         System.Timers.Timer _eHeaterTimer;
         System.Timers.Timer _resetDefaultTimer;
-        private IDispatcherTimer _fileResultTimer { get; set; }
+        private IDispatcherTimer _calibrateSettingsTimer { get; set; }
         private IDispatcherTimer _reportResultTimer { get; set; }
         private IDispatcherTimer _createReportTimer { get; set; }
 
@@ -200,7 +196,8 @@ namespace Android_Silver.ViewModels
             _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
             _filesEntities = DIContainer.Resolve<FilesEntities>();
             _oxyPlotService = DIContainer.Resolve<OxyplotService>();
-            GetDataFromExcel(true);
+            _excelData = DIContainer.Resolve<ExcelData>();
+            GetCalibrateSettingsValues();
             CTcpClientService.ClientDisconnected -= ClientDisconnectedCallback;
             CTcpClientService.ClientDisconnected += ClientDisconnectedCallback;
             #region Инициализация таймеров
@@ -220,8 +217,8 @@ namespace Android_Silver.ViewModels
             _resetDefaultTimer.Elapsed += _resetDefaultTimer_Elapsed;
             #endregion
             CPlotModel = _oxyPlotService.CreatePlot();
-            CFBs.SupCalibrateThm.CalibrateEndedAction -= CalibdatedActionCallback;
-            CFBs.SupCalibrateThm.CalibrateEndedAction += CalibdatedActionCallback;
+            CFBs.SupCalibrateThm.CalibrateEndedAction -= CalibratedActionCallback;
+            CFBs.SupCalibrateThm.CalibrateEndedAction += CalibratedActionCallback;
         }
 
         public void SetActivePageIfNeed()
@@ -239,18 +236,36 @@ namespace Android_Silver.ViewModels
             //   CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
         }
 
+
+        #region Функции работы с файлами и excel
+        private void GetCalibrateSettingsValues()
+        {
+            (List<List<string>> baseData, string message) = GetDataFromExcel(true, sheet: _excelData.DataMatrixSheet, range: _excelData.DataMatrixRange);
+            if (message == "ok")
+            {
+                SetBaseDatasValue(baseData);
+                SystemMessage = "Файл '" + _excelData.CalibrateName + "' успешно загружен";
+            }
+            (baseData, message) = GetDataFromExcel(true, sheet: _excelData.NameSheet, range: _excelData.NamesRange);
+            if (message == "ok")
+            {
+                SetNamesValue(baseData);
+                SystemMessage = "Файл '" + _excelData.CalibrateName + "' успешно загружен";
+            }
+        }
+
+
         void SetBaseDatasValue(List<List<string>> bData)
         {
             List<string> ids = bData[0];
             List<string> names = bData[1];
-            BaseEntities = new();
+            BaseEntities.Clear();
             for (int i = 2; i < bData.Count; i++)
             {
                 BaseEntities.Add(SetBaseDataValue(ids, names, bData[i]));
             }
             CBaseEntity = BaseEntities[0];
         }
-
         BaseEntity SetBaseDataValue(List<string> ids, List<string> names, List<string> data)
         {
             BaseEntity baseEntity = new();
@@ -264,20 +279,68 @@ namespace Android_Silver.ViewModels
             }
             return baseEntity;
         }
+        void SetNamesValue(List<List<string>> data)
+        {
+            InspectorNames.Clear();
+            foreach (List<string> name in data)
+            {
+                InspectorNames.Add(name[0]);
+            }
+            CInspectorName = InspectorNames[0];
+            SystemMessage = "Файл 'Калибровка_чеклист.xlsx' успешно загружен";
+        }
+        #endregion
 
-        private void CalibdatedActionCallback()
+        #region Execute methods
+        private void CalibratedActionCallback()
         {
             MainThread.InvokeOnMainThreadAsync(() =>
             {
+                int j = 0;
+                //Калибровочные дельты притока
+                for (int i = 84; i < 91; i++)
+                {
+                    ExcelEntity<float> excelEntity = CBaseEntity.ExcelEntities.FirstOrDefault(e => e.ID == i);
+                    if (excelEntity != null)
+                    {
+                        excelEntity.Value = CFBs.SupCalibrateThm.DeltaHCalibrates[j++];
+                    }
+                    else
+                    {
+                        SystemMessage = "Элемент с индексом" + j + "не найден. Ошибка сохранения калибровочных данных притока";
+                        return;
+                    }
+                }
+                //Калибровочные дельты вытяжки
+                j = 0;
+                for (int i = 98; i < 105; i++)
+                {
+                    ExcelEntity<float> excelEntity = CBaseEntity.ExcelEntities.FirstOrDefault(e => e.ID == i);
+                    if (excelEntity != null)
+                    {
+                        excelEntity.Value = CFBs.ExhaustCalibrateThm.DeltaHCalibrates[j++];
+                    }
+                    else
+                    {
+                        SystemMessage = "Элемент с индексом" + j + "не найден. Ошибка сохранения калибровочных данных вытяжки";
+                        return;
+                    }
+                }
+
                 _oxyPlotService.SetPointsByIndex(CPlotModel, 1, CFBs.SupCalibrateThm.DeltaHCalibrates, 6);
                 _oxyPlotService.SetPointsByIndex(CPlotModel, 3, CFBs.ExhaustCalibrateThm.DeltaHCalibrates, 6);
-                SystemMessage = "Калибровка окончена. Тпр1=1.11, Тпр2=2.22, Тпр3=3.33, Тпр4=4.44, Тпр5=5.55, Твыт1=1.11, Твыт2=2.22, Твыт3=3.33, Твыт4=4.44, Твыт5=5.55";
+                SystemMessage = "Калибровка окончена. Тпр1=" + CFBs.SupCalibrateThm.DeltaHCalibrates[1] +
+                ", Тпр2=" + CFBs.SupCalibrateThm.DeltaHCalibrates[2] +
+                ", Тпр3=" + CFBs.SupCalibrateThm.DeltaHCalibrates[3] +
+                ", Тпр4=" + CFBs.SupCalibrateThm.DeltaHCalibrates[4] +
+                ", Тпр5=" + CFBs.SupCalibrateThm.DeltaHCalibrates[5] +
+                ", Твыт1" + CFBs.ExhaustCalibrateThm.DeltaHCalibrates[1] +
+                ", Твыт2=" + CFBs.ExhaustCalibrateThm.DeltaHCalibrates[2] +
+                ", Твыт3=" + CFBs.ExhaustCalibrateThm.DeltaHCalibrates[3] +
+                ", Твыт4=" + CFBs.ExhaustCalibrateThm.DeltaHCalibrates[4] +
+                ", Твыт5=" + CFBs.ExhaustCalibrateThm.DeltaHCalibrates[5];
             });
         }
-
-
-        #region Execute methods
-
         private void ExecuteFindCalibrate(object obj)
         {
             var pickOptions = new PickOptions
@@ -286,12 +349,12 @@ namespace Android_Silver.ViewModels
             };
             _filesEntities.CFileResult = FilePicker.Default.PickAsync(pickOptions);
             // Создаем таймер
-            _fileResultTimer = Dispatcher.GetForCurrentThread().CreateTimer();
-            _fileResultTimer.Interval = TimeSpan.FromSeconds(1);
-            _fileResultTimer.Tick -= OnTimerTick;
-            _fileResultTimer.Tick += OnTimerTick;
+            _calibrateSettingsTimer = Dispatcher.GetForCurrentThread().CreateTimer();
+            _calibrateSettingsTimer.Interval = TimeSpan.FromSeconds(1);
+            _calibrateSettingsTimer.Tick -= CalibrateSettingsTimerTick;
+            _calibrateSettingsTimer.Tick += CalibrateSettingsTimerTick;
             _filesEntities.FileIsReading = true;
-            _fileResultTimer.Start();
+            _calibrateSettingsTimer.Start();
         }
 
         private void ExecuteFindReportPath(object obj)
@@ -317,7 +380,8 @@ namespace Android_Silver.ViewModels
             {
                 PickerTitle = "Выберите файл"
             };
-          //  _filesEntities.CFileResult = FolderPicker.Default.PickAsync(;
+
+            _filesEntities.CFolderPickerResult = FolderPicker.Default.PickAsync(CancellationToken.None);
             _createReportTimer = Dispatcher.GetForCurrentThread().CreateTimer();
             _createReportTimer.Interval = TimeSpan.FromSeconds(1);
             _createReportTimer.Tick -= _createReportTimer_Tick;
@@ -423,8 +487,7 @@ namespace Android_Silver.ViewModels
 
         #endregion
 
-        #region Timer callback
-
+        #region Timers callback
         private void _eHeaterTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_eHeaterTimer.Enabled)
@@ -503,7 +566,6 @@ namespace Android_Silver.ViewModels
             if (!_resetDefaultTimer.Enabled)
                 _resetDefaultTimer.Start();
         }
-
 
 
         private void _calibrateTimer_Elapsed(object sender, ElapsedEventArgs e)
@@ -1568,7 +1630,7 @@ namespace Android_Silver.ViewModels
                 _sendTimer.Start();
         }
 
-        private void OnTimerTick(object sender, EventArgs e)
+        private void CalibrateSettingsTimerTick(object sender, EventArgs e)
         {
             if (_filesEntities.CFileResult != null && _filesEntities.CFileResult.IsCompleted)
             {
@@ -1580,7 +1642,7 @@ namespace Android_Silver.ViewModels
                         SystemMessage = "Файл найден";
                         _fileSystemService.SaveToFileAsync("Calibrate", path).GetAwaiter().GetResult();
                         Path = path;
-                        GetDataFromExcel(true);
+                        GetCalibrateSettingsValues();
                     }
                     else
                     {
@@ -1590,12 +1652,12 @@ namespace Android_Silver.ViewModels
                 catch
                 {
                     SystemMessage = "Ошибка поиска файла";
-                    _fileResultTimer.Stop();
+                    _calibrateSettingsTimer.Stop();
                 }
                 finally
                 {
                     _filesEntities.FileIsReading = false;
-                    _fileResultTimer.Stop();
+                    _calibrateSettingsTimer.Stop();
                 }
             }
         }
@@ -1607,11 +1669,24 @@ namespace Android_Silver.ViewModels
                 try
                 {
                     string path = _filesEntities.CFileResult.Result.FullPath;
-                    if (path.EndsWith("Калибровочные данные.xlsx"))
+                    if (path.EndsWith(_excelData.ReportName))
                     {
                         SystemMessage = "Файл найден";
                         Path = path;
-                        GetDataFromExcel(false);
+                        (List<List<string>> baseData, string message) = GetDataFromExcel(false, sheet: _excelData.DataMatrixSheet, range: _excelData.DataMatrixRange);
+                        if (message == "ok")
+                        {
+                            SetBaseDatasValue(baseData);
+                            SystemMessage = "Файл '" + _filesEntities.CFileResult.Result.FileName + "' успешно загружен";
+                        }
+                        else
+                        {
+                            SystemMessage = message;
+                        }
+                    }
+                    else
+                    {
+                        SystemMessage = "Название файла не совпадает с " + _excelData.ReportName;
                     }
                 }
                 catch (Exception ex)
@@ -1629,17 +1704,18 @@ namespace Android_Silver.ViewModels
 
         private void _createReportTimer_Tick(object sender, EventArgs e)
         {
-            if (_filesEntities.CFileResult != null && _filesEntities.CFileResult.IsCompleted)
+            if (_filesEntities.CFolderPickerResult != null && _filesEntities.CFolderPickerResult.IsCompleted)
             {
                 try
                 {
-                    string path = _filesEntities.CFileResult.Result.FullPath;
-                    //  string path = "E:\\GoldSources\\Калибровочные данные.xlsx";
+
                     List<string> ids = new List<string>();
                     List<string> titles = new List<string>();
                     List<string> value = new List<string>();
-                    List<string> data = new List<string>() { "Серийный номер", "123123", "Модель", "1000V", "Дата", DateTime.Now.ToString(), "Версия контроллера",
-                "0.1.1.7","Ответственный","Иванов"};
+                    string ver = CFBs.CUpdater.FWVerCur[0] + "." + CFBs.CUpdater.FWVerCur[1] + "." + CFBs.CUpdater.FWVerCur[2] + "." + CFBs.CUpdater.FWVerCur[3];
+
+                    List<string> data = new List<string>() { "Серийный номер", SerialNumber, "Модель", CBaseEntity.Model.Value,
+                        "Дата", DateTime.Now.ToString(), "Версия контроллера",ver,"Ответственный",CInspectorName};
                     ids.Add(CBaseEntity.Model.ID.ToString());
                     titles.Add(CBaseEntity.Model.Title);
                     value.Add(CBaseEntity.Model.Value.ToString());
@@ -1649,8 +1725,11 @@ namespace Android_Silver.ViewModels
                         titles.Add(CBaseEntity.ExcelEntities[i].Title);
                         value.Add(CBaseEntity.ExcelEntities[i].Value.ToString());
                     }
+                    string name = SerialNumber + "_" + CBaseEntity.Model.Value + "_Калибровочные данные.xlsx";
+                    string path = _filesEntities.CFolderPickerResult.Result.Folder.Path + "\\" + name;
                     List<List<string>> result = new List<List<string>>() { data, ids, titles, value };
-                    _excelService.SetCellsValue(path, "Матрица установок", "A4", result);
+                    _excelService.SetCellsValue(path, _excelData.DataMatrixSheet, "A4", result);
+                    SystemMessage = "Отчет " + name + " успешно сформирован";
                 }
                 catch (Exception ex)
                 {
@@ -1665,39 +1744,18 @@ namespace Android_Silver.ViewModels
             }
         }
 
-        private void GetDataFromExcel(bool needToGetFromFile)
+        private (List<List<string>>, string) GetDataFromExcel(bool needToGetFromFile, string sheet, string range)
         {
             if (needToGetFromFile)
             {
-                string result = _fileSystemService.ReadFromFile("Calibrate");
+                string result = _fileSystemService.ReadFromFile(_excelData.CalibrateFileName);
                 if (!result.Contains("Could not find file"))
                 {
                     Path = result;
                 }
             }
-            string sheet = "Матрица установок";
-            string range = "A5:EA50";
-            _baseEntities = new();
             (List<List<string>> baseData, string message) = _excelService.GetCellsValue(Path, sheet, range);
-            if (message == "ok")
-            {
-                SetBaseDatasValue(baseData);
-                SystemMessage = "Файл 'Калибровка_чеклист.xlsx' успешно загружен";
-            }
-            else
-                SystemMessage = "Укажите папку с файлом 'Калибровка_чеклист.xlsx'";
-            sheet = "Проверяющие";
-            range = "A1:A40";
-            (List<List<string>> names, message) = _excelService.GetCellsValue(Path, sheet, range);
-            if (message == "ok")
-            {
-                InspectorNames.Clear();
-                foreach (var name in names)
-                {
-                    InspectorNames.Add(name[0]);
-                }
-                CInspectorName = InspectorNames[0];
-            }
+            return (baseData, message);
         }
 
         private (bool, int) ReturnValueByIndex(int id, float min, float max, int scale)

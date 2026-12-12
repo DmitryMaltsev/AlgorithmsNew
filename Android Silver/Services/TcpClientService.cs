@@ -238,6 +238,11 @@ namespace Android_Silver.Services
                     _ethernetEntities.CMessageState = MessageStates.ControllerCheck;
                 }
                 else
+               if (_ethernetEntities.CMessageState == MessageStates.ControllerCheck)
+                {
+                    _ethernetEntities.CMessageState = MessageStates.UserMessage;
+                }
+                else
                     _ethernetEntities.CMessageState = MessageStates.ServiceMessage1;
             }
             if (_ethernetEntities.PagesTab == 2)

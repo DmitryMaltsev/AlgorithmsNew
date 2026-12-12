@@ -12,6 +12,9 @@ namespace Android_Silver.ViewModels
     class ServicePageViewModel : BindableBase
     {
         #region Rising properties
+
+
+
         private int _entryPass = 1111;
         public int EntryPass
         {
