@@ -1,4 +1,5 @@
 ﻿using Android_Silver.Entities;
+using Android_Silver.Entities.ExcelEntities;
 using Android_Silver.Entities.FBEntities;
 using Android_Silver.Entities.Modes;
 using Android_Silver.Entities.MQTT;
@@ -57,6 +58,9 @@ namespace Android_Silver.Services
         public List<ushort> WriteValuesList = new List<ushort>();
         private byte[] _readValuesArr;
         private MQTTEntity _mqttEntitty { get; set; }
+
+        private CalibrationEntity _calibrationEntity { get; set; }
+
         public TcpClientService()
         {
             _ethernetEntities = DIContainer.Resolve<EthernetEntities>();
@@ -71,6 +75,7 @@ namespace Android_Silver.Services
             _fbs.OtherSettings.SpecModeAction += SpecModeCallback;
             _readWriteService = DIContainer.Resolve<ReadWriteService>();
             _mqttEntitty = DIContainer.Resolve<MQTTEntity>();
+            _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
             //isConnected=TryConnect(tcpClient, ip, port, ref _systemMessage);
             //RecieveData(100,8);
         }
@@ -630,6 +635,7 @@ namespace Android_Silver.Services
             _ethernetEntities.IsConnected = false;
             _fbs.CUpdater.ReadyToWriteUpdate = true;
             _isSending = false;
+            _calibrationEntity.ResetIsChecked();
             //SystemMessage = "Соединение разорвано";
             if (_ethernetEntities.Client != null)
             {

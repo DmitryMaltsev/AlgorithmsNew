@@ -9,10 +9,65 @@ using System.Threading.Tasks;
 namespace Android_Silver.Entities
 {
 
-    internal class CalibrationEntity
+    public class CalibrationEntity : BindableBase
     {
-        internal bool DataRecieved = false;  
+        internal bool DataRecieved = false;
         internal bool DataSended = false;
+        internal bool Ta1Checked = false;
+        internal bool Ta2Checked = false;
+        internal bool RecupChecked = false;
+        internal bool SFanChecked = false;
+        internal bool EFanChecked = false;
+        internal bool CalibrateChecked = false;
+
+
+        #region Rising Property
+        private bool _ehStep1Checked;
+        public bool EHStep1Checked
+        {
+            get { return _ehStep1Checked; }
+            set
+            {
+                _ehStep1Checked = value;
+                OnPropertyChanged(nameof(EHStep1Checked));
+            }
+        }
+        private bool _ehStep2Checked;
+
+        public bool EHStep2Checked
+        {
+            get { return _ehStep2Checked; }
+            set
+            {
+                _ehStep2Checked = value;
+                OnPropertyChanged(nameof(EHStep2Checked));
+            }
+        }
+
+        private bool _thermostat90Checked;
+        public bool Thermostat90Checked
+        {
+            get { return _thermostat90Checked; }
+            set
+            {
+                _thermostat90Checked = value;
+                OnPropertyChanged(nameof(Thermostat90Checked));
+            }
+        }
+
+        private bool _thermostat150Checked;
+        public bool Thermostat150Checked
+        {
+            get { return _thermostat150Checked; }
+            set
+            {
+                _thermostat150Checked = value;
+                OnPropertyChanged(nameof(Thermostat150Checked));
+            }
+        }
+        #endregion
+
+
         internal int DefaultSendStep = 0;
         internal int TimerCounter = 0;
         internal int TaTimerCounter = 0;
@@ -21,6 +76,8 @@ namespace Android_Silver.Entities
         internal float STaDelta = 0;
         internal float ETaDelta = 0;
         internal float TDelta = 0;
+
+
         internal int TimerCounterLimit { get; private set; } = 15;
         internal int TaTimerLimit { get; private set; } = 25;
         internal int CalibrateTimerLimit { get; private set; } = 100;
@@ -37,6 +94,20 @@ namespace Android_Silver.Entities
             STaDelta = 0;
             ETaDelta = 0;
             TDelta = 0;
+        }
+
+        internal void ResetIsChecked()
+        {
+            Ta1Checked = false;
+            Ta2Checked = false;
+            RecupChecked = false;
+            SFanChecked = false;
+            EFanChecked = false;
+            CalibrateChecked = false;
+            EHStep1Checked = false;
+            EHStep2Checked = false;
+            Thermostat90Checked = false;
+            _thermostat150Checked = false;
         }
 
         internal bool TimerInLimits()
@@ -69,12 +140,12 @@ namespace Android_Silver.Entities
             }
         }
 
-            internal void ResetTimers()
-            {
-                TimerCounter = 0;
-                TaTimerCounter = 0;
-                CalibrateTimerCounter = 0;
-            }
-
+        internal void ResetTimers()
+        {
+            TimerCounter = 0;
+            TaTimerCounter = 0;
+            CalibrateTimerCounter = 0;
         }
+
     }
+}

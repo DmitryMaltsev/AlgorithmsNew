@@ -18,7 +18,6 @@ namespace Android_Silver.ViewModels
 {
     public class CalibrationPageViewModel : BindableBase
     {
-
         #region Rising properties
 
         private bool _buttonsEnabled = true;
@@ -173,7 +172,7 @@ namespace Android_Silver.ViewModels
         private MenusEntities _menuEntities { get; set; }
         public FBs CFBs { get; set; }
         private FilesEntities _filesEntities { get; set; }
-        CalibrationEntity _calibrationEntity;
+        public CalibrationEntity CCalibrationEntity { get; set; }       
         private OxyplotService _oxyPlotService { get; set; }
         private ExcelData _excelData { get; set; }
 
@@ -210,7 +209,7 @@ namespace Android_Silver.ViewModels
             CTcpClientService = DIContainer.Resolve<TcpClientService>();
             _fileSystemService = DIContainer.Resolve<FileSystemService>();
             _menuEntities = DIContainer.Resolve<MenusEntities>();
-            _calibrationEntity = DIContainer.Resolve<CalibrationEntity>();
+            CCalibrationEntity = DIContainer.Resolve<CalibrationEntity>();
             _filesEntities = DIContainer.Resolve<FilesEntities>();
             _oxyPlotService = DIContainer.Resolve<OxyplotService>();
             _excelData = DIContainer.Resolve<ExcelData>();
@@ -236,6 +235,7 @@ namespace Android_Silver.ViewModels
             CPlotModel = _oxyPlotService.CreatePlot();
             CFBs.SupCalibrateThm.CalibrateEndedAction -= CalibratedActionCallback;
             CFBs.SupCalibrateThm.CalibrateEndedAction += CalibratedActionCallback;
+            CCalibrationEntity.ResetIsChecked();
         }
 
         public void SetActivePageIfNeed()
@@ -253,14 +253,13 @@ namespace Android_Silver.ViewModels
             //   CActivePagesEntities.SetActivePageState(SActivePageState.LoadingPage);
         }
 
-
         #region Функции работы с файлами и excel
         private void GetCalibrateSettingsValues()
         {
             (List<List<string>> baseData, string message) = GetDataFromExcel(true, sheet: _excelData.DataMatrixSheet, range: _excelData.DataMatrixRange);
             if (message == "ok")
             {
-                SetBaseDatasValue(baseData);
+                GetBaseDatasValue(baseData);
                 SystemMessage = "Файл '" + _excelData.CalibrateName + "' успешно загружен";
             }
             else
@@ -280,18 +279,54 @@ namespace Android_Silver.ViewModels
         }
 
 
-        void SetBaseDatasValue(List<List<string>> bData)
+
+        private void GetReportDataValue(List<List<string>> reportsData)
+        {
+            List<string> modelData = reportsData.FirstOrDefault(data => data[1] == "Модель установки");
+            if (modelData != null)
+            {
+                BaseEntities.Clear();
+                BaseEntity baseEntity = new();
+                baseEntity.Model = new ExcelEntity<string>() { ID = int.Parse(modelData[0]), Title = modelData[1], Value = modelData[2] };
+                baseEntity.ExcelEntities = new();
+                foreach (var reportData in reportsData)
+                {
+                    if (int.TryParse(reportData[0], out int id))
+                    {
+                        if (id > 0)
+                        {
+                            string val = reportData[2].Trim().Replace(",", ".");
+                            baseEntity.ExcelEntities.Add(new ExcelEntity<float>()
+                            { ID = id, Title = reportData[1], Value = float.Parse(val, CultureInfo.InvariantCulture) });
+                        }
+                    }
+                    else
+                    {
+                        SystemMessage = "Ошибка в ID" + reportData[0];
+                    }
+                }
+                BaseEntities.Add(baseEntity);
+                CBaseEntity = baseEntity;
+            }
+            else
+            {
+                SystemMessage = "В отчета не найдена модель установки";
+            }
+        }
+
+        private void GetBaseDatasValue(List<List<string>> bData)
         {
             List<string> ids = bData[0];
             List<string> names = bData[1];
             BaseEntities.Clear();
             for (int i = 2; i < bData.Count; i++)
             {
-                BaseEntities.Add(SetBaseDataValue(ids, names, bData[i]));
+                BaseEntities.Add(GetBaseDataValue(ids, names, bData[i]));
             }
             CBaseEntity = BaseEntities[0];
         }
-        BaseEntity SetBaseDataValue(List<string> ids, List<string> names, List<string> data)
+
+        BaseEntity GetBaseDataValue(List<string> ids, List<string> names, List<string> data)
         {
             BaseEntity baseEntity = new();
             baseEntity.Model = new ExcelEntity<string>() { ID = int.Parse(ids[0]), Title = names[0], Value = data[0] };
@@ -414,7 +449,7 @@ namespace Android_Silver.ViewModels
         }
         private void ExecuteSendEHeater(object obj)
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Запуск электрического калорифера";
             ButtonsEnabled = false;
             _eHeaterTimer.Start();
@@ -422,7 +457,7 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteResetDefault(object obj)
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Восстановление данных по-умолчанию";
             ButtonsEnabled = false;
             _resetDefaultTimer.Start();
@@ -430,7 +465,7 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteSendDefault(object obj)
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Отправка данных по умолчанию";
             ButtonsEnabled = false;
             _sendTimer.Start();
@@ -438,7 +473,7 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteCheckTaRecup(object obj)
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Проверка датчиков температуры и рекуператора";
             ButtonsEnabled = false;
             _taTimer.Start();
@@ -446,14 +481,14 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteSetOnFans()
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Включение вентиляторов";
             ButtonsEnabled = false;
             _fansOnTimer.Start();
         }
         private void ExecuteSetOffFans()
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Выключение вентиляторов";
             ButtonsEnabled = false;
             _fansOffTimer.Start();
@@ -461,7 +496,7 @@ namespace Android_Silver.ViewModels
 
         private void ExecuteCalibrate(object obj)
         {
-            _calibrationEntity.Reset();
+            CCalibrationEntity.Reset();
             SystemMessage = "Калибровка вентиляторов";
             ButtonsEnabled = false;
             _calibrateTimer.Start();
@@ -514,7 +549,6 @@ namespace Android_Silver.ViewModels
         #endregion
 
         #region Timers callback
-
         private void _eHeaterTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_eHeaterTimer.Enabled)
@@ -526,29 +560,29 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_COMMON_SETTINGS_ADDR + 5, new int[] { 1 });
                             SystemMessage = "Перевод установки в зимний режим";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
                         {
                             CTcpClientService.SendCommandToServer(41, new int[] { 30 });
                             SystemMessage = "Задание уставки температуры 30 градусов";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 2:
                         {
                             CTcpClientService.SendCommandToServer(19, new int[] { 2 });
                             SystemMessage = "Включение установки в нормальный режим";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 3:
@@ -573,22 +607,22 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_COMMON_SETTINGS_ADDR + 5, new int[] { 0 });
                             SystemMessage = "Перевод установки в автосезон ";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
                         {
                             CTcpClientService.SendCommandToServer(41, new int[] { 20 });
                             SystemMessage = "Задание уставки температуры в нормальном режиме 20 градусов";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 2:
@@ -613,28 +647,28 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
                             CTcpClientService.SendCommandToServer(19, new int[] { 1 });
                             SystemMessage = "Включение установки в режим минимальный";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
                         {
-                            _calibrationEntity.CalibrateTimerCounter++;
+                            CCalibrationEntity.CalibrateTimerCounter++;
                             if (CFBs.CFans.SPercent > 0)
                             {
                                 CTcpClientService.SendCommandToServer(_menuEntities.ETH_CALIBRATE_THM_ADDR, new int[] { 1 });
                                 SystemMessage = "Включение калибровки термоанемометров";
-                                _calibrationEntity.DataSended = true;
+                                CCalibrationEntity.DataSended = true;
                             }
                             else
-                            if (!_calibrationEntity.CalibrateTimerInLimits())
+                            if (!CCalibrationEntity.CalibrateTimerInLimits())
                             {
                                 SystemMessage = "Установка не включилась. Калибровка невозможна";
                                 ButtonsEnabled = true;
@@ -664,32 +698,32 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 3 });
                             SystemMessage = "Перевод вентиляторов в оверрайд";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 36, new int[] { 60 });
                             SystemMessage = "Включение вентилятора притока";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 2:
                         {
-                            _calibrationEntity.SupFanCounter++;
-                            if (!_calibrationEntity.SupFanCounterInLimits())
+                            CCalibrationEntity.SupFanCounter++;
+                            if (!CCalibrationEntity.SupFanCounterInLimits())
                             {
                                 CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 38, new int[] { 60 });
                                 SystemMessage = "Включение вентилятора вытяжки";
-                                _calibrationEntity.DataSended = true;
+                                CCalibrationEntity.DataSended = true;
                             }
                         }
                         break;
@@ -715,15 +749,15 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 0 });
                             SystemMessage = "Выход вентиляторов из оверрайд";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
@@ -749,9 +783,9 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
@@ -771,30 +805,30 @@ namespace Android_Silver.ViewModels
                             tempsList.Add(CFBs.CSensors.TempC1.Value.Value);
                             float minval = tempsList.Min();
                             float maxval = tempsList.Max();
-                            _calibrationEntity.TDelta = maxval - minval;
-                            SystemMessage = "Датчики температуры находятся в диапазоне " + _calibrationEntity.TDelta.ToString();
-                            _calibrationEntity.DefaultSendStep = 1;
+                            CCalibrationEntity.TDelta = maxval - minval;
+                            SystemMessage = "Датчики температуры находятся в диапазоне " + CCalibrationEntity.TDelta.ToString();
+                            CCalibrationEntity.DefaultSendStep = 1;
                         }
                         break;
                     case 1:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 4 });
                             SystemMessage = "Перевод рекуператора в оверрайд";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 2:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 40, new int[] { 33 });
                             SystemMessage = "Запуск рекуператора";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 3:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR, new int[] { 9216 });
                             SystemMessage = "Перевод термоанемометров в оверрайд";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 4:
@@ -802,19 +836,19 @@ namespace Android_Silver.ViewModels
 
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 24, new int[] { 1000 });
                             SystemMessage = "Включение термоанемоментра притока";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 5:
                         {
-                            _calibrationEntity.TaTimerCounter++;
-                            if (!_calibrationEntity.TaTimerInLimits())
+                            CCalibrationEntity.TaTimerCounter++;
+                            if (!CCalibrationEntity.TaTimerInLimits())
                             {
                                 CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 24, new int[] { 0 });
-                                _calibrationEntity.STaDelta = CFBs.CSensors.TempH1.Value.Value - CFBs.CSensors.TempC1.Value.Value;
-                                SystemMessage = "Дельта температур=" + _calibrationEntity.STaDelta.ToString() + " Выключение. термоанемоментра притока";
-                                _calibrationEntity.DataSended = true;
-                                _calibrationEntity.ResetTimers();
+                                CCalibrationEntity.STaDelta = CFBs.CSensors.TempH1.Value.Value - CFBs.CSensors.TempC1.Value.Value;
+                                SystemMessage = "Дельта температур=" + CCalibrationEntity.STaDelta.ToString() + " Выключение. термоанемоментра притока";
+                                CCalibrationEntity.DataSended = true;
+                                CCalibrationEntity.ResetTimers();
                             }
                         }
                         break;
@@ -822,20 +856,20 @@ namespace Android_Silver.ViewModels
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 30, new int[] { 1000 });
                             SystemMessage = "Включение термоанемометра вытяжки";
-                            _calibrationEntity.DataSended = true;
-                            _calibrationEntity.ResetTimers();
+                            CCalibrationEntity.DataSended = true;
+                            CCalibrationEntity.ResetTimers();
                         }
                         break;
                     case 7:
                         {
-                            _calibrationEntity.TaTimerCounter++;
-                            if (!_calibrationEntity.TaTimerInLimits())
+                            CCalibrationEntity.TaTimerCounter++;
+                            if (!CCalibrationEntity.TaTimerInLimits())
                             {
                                 CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 30, new int[] { 0 });
-                                _calibrationEntity.ETaDelta = CFBs.CSensors.TempH2.Value.Value - CFBs.CSensors.TempC2.Value.Value;
-                                SystemMessage = "Дельта температур=" + _calibrationEntity.ETaDelta.ToString() + ". Выключение термоанемоментра вытяжки";
-                                _calibrationEntity.DataSended = true;
-                                _calibrationEntity.ResetTimers();
+                                CCalibrationEntity.ETaDelta = CFBs.CSensors.TempH2.Value.Value - CFBs.CSensors.TempC2.Value.Value;
+                                SystemMessage = "Дельта температур=" + CCalibrationEntity.ETaDelta.ToString() + ". Выключение термоанемоментра вытяжки";
+                                CCalibrationEntity.DataSended = true;
+                                CCalibrationEntity.ResetTimers();
                             }
                         }
                         break;
@@ -843,26 +877,26 @@ namespace Android_Silver.ViewModels
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR, new int[] { 0 });
                             SystemMessage = "Перевод термоанемометров из оверрайд";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 9:
                         {
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONTROLLER_CHECK_ADDR + 1, new int[] { 0 });
                             SystemMessage = "Выключение оверрайда рекуператора";
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 10:
                         {
-                            SystemMessage = "Результат: Макс дельта=" + _calibrationEntity.TDelta + ". Дельта Ta1=" + _calibrationEntity.STaDelta.ToString()
-                                + ". Дельта Та2=" + _calibrationEntity.ETaDelta.ToString();
+                            SystemMessage = "Результат: Макс дельта=" + CCalibrationEntity.TDelta + ". Дельта Ta1=" + CCalibrationEntity.STaDelta.ToString()
+                                + ". Дельта Та2=" + CCalibrationEntity.ETaDelta.ToString();
                             ButtonsEnabled = true;
                             return;
                         }
                 }
             }
-            _calibrationEntity.TimerCounter++;
+            CCalibrationEntity.TimerCounter++;
             if (!_taTimer.Enabled)
                 _taTimer.Start();
         }
@@ -908,10 +942,10 @@ namespace Android_Silver.ViewModels
                     {
                         SystemMessage = "Файл найден";
                         Path = path;
-                        (List<List<string>> baseData, string message) = GetDataFromExcel(false, sheet: _excelData.DataMatrixSheet, range: _excelData.DataMatrixRange);
+                        (List<List<string>> baseData, string message) = GetDataFromExcel(false, sheet: _excelData.DataMatrixSheet, range: _excelData.ReportResultRange);
                         if (message == "ok")
                         {
-                            SetBaseDatasValue(baseData);
+                            GetReportDataValue(baseData);
                             SystemMessage = "Файл '" + _filesEntities.CFileResult.Result.FileName + "' успешно загружен";
                         }
                         else
@@ -943,26 +977,52 @@ namespace Android_Silver.ViewModels
                 try
                 {
 
-                    List<string> ids = new List<string>();
-                    List<string> titles = new List<string>();
-                    List<string> value = new List<string>();
+                    List<string> header = new List<string>() { "ID", "Наименование", "Значение" };
+                    List<string> serNum = new List<string>() { "0", "Серийный номер", SerialNumber };
+                    List<string> data = new List<string>() { "0", "Дата сохранения", DateTime.Now.ToString() };
                     string ver = CFBs.CUpdater.FWVerCur[0] + "." + CFBs.CUpdater.FWVerCur[1] + "." + CFBs.CUpdater.FWVerCur[2] + "." + CFBs.CUpdater.FWVerCur[3];
-
-                    List<string> data = new List<string>() { "Серийный номер", SerialNumber, "Модель", CBaseEntity.Model.Value,
-                        "Дата", DateTime.Now.ToString(), "Версия контроллера",ver,"Ответственный",CInspectorName};
-                    ids.Add(CBaseEntity.Model.ID.ToString());
-                    titles.Add(CBaseEntity.Model.Title);
-                    value.Add(CBaseEntity.Model.Value.ToString());
+                    List<string> version = new List<string>() { "0", "Версия контроллера", ver };
+                    List<string> model = new List<string>() { "0", "Модель установки", CBaseEntity.Model.Value }; ;
+                    List<string> responsed = new List<string>() { "0", "Ответственный", CInspectorName };
+                    int check = CCalibrationEntity.Ta1Checked ? 1 : 0;
+                    List<string> ta1Checked = new List<string>() { "0", "Та1 проверен", check.ToString() };
+                    check = CCalibrationEntity.Ta2Checked ? 1 : 0;
+                    check = CFBs.CEConfig.FanExhaustConfig > 0 ? check : -1;
+                    List<string> ta2Checked = new List<string>() { "0", "Та2 проверен", check.ToString() };
+                    check = CCalibrationEntity.RecupChecked ? 1 : 0;
+                    check = CFBs.CEConfig.Recup > 0 ? check : -1;
+                    List<string> recupChecked = new List<string>() { "0", "Рекуператор проверен", check.ToString() };
+                    check = CCalibrationEntity.SFanChecked ? 1 : 0;
+                    List<string> sFanChecked = new List<string>() { "0", "Вент вытяжки проверен", check.ToString() };
+                    check = CCalibrationEntity.EFanChecked ? 1 : 0;
+                    check = CFBs.CEConfig.FanExhaustConfig > 0 ? check : -1;
+                    List<string> eFanChecked = new List<string>() { "0", "Вент вытяжки проверен", check.ToString() };
+                    check = CCalibrationEntity.CalibrateChecked ? 1 : 0;
+                    List<string> calibrated = new List<string>() { "0", "Калибровка проведена", check.ToString() };
+                    check = CCalibrationEntity.EHStep1Checked ? 1 : 0;
+                    check = CFBs.CEConfig.EHeaterConfig > 0 ? check : -1;
+                    List<string> eh1Cheked = new List<string>() { "0", "Эл кал ступень 1 проверена", check.ToString() };
+                    check = CCalibrationEntity.EHStep2Checked ? 1 : 0;
+                    check = CFBs.CEConfig.EHeaterConfig > 1 ? check : -1;
+                    List<string> eh2Cheked = new List<string>() { "0", "Эл кал ступень 2 проверена", check.ToString() };
+                    check = CCalibrationEntity.Thermostat90Checked ? 1 : 0;
+                    check = CFBs.CEConfig.ThermostatAlarmConfig > 1 ? check : -1;
+                    List<string> th90Cheked = new List<string>() { "0", "Термоатат 90 проверен", check.ToString() };
+                    check = CCalibrationEntity.Thermostat150Checked ? 1 : 0;
+                    check = CFBs.CEConfig.EHeaterConfig > 0 ? check : -1;
+                    List<string> th150Checked = new List<string>() { "0", "Термостат 150 проверен", check.ToString() };
+                    List<List<string>> result = new List<List<string>>() { header, serNum,data, version, model,
+                    responsed, ta1Checked,ta2Checked,recupChecked,sFanChecked,eFanChecked,calibrated,eh1Cheked,
+                    eh2Cheked,th90Cheked,th150Checked};
                     for (int i = 0; i < CBaseEntity.ExcelEntities.Count; i++)
                     {
-                        ids.Add(CBaseEntity.ExcelEntities[i].ID.ToString());
-                        titles.Add(CBaseEntity.ExcelEntities[i].Title);
-                        value.Add(CBaseEntity.ExcelEntities[i].Value.ToString());
+                        List<string> parameter = new List<string>() { CBaseEntity.ExcelEntities[i].ID.ToString(), CBaseEntity.ExcelEntities[i].Title,
+                        CBaseEntity.ExcelEntities[i].Value.ToString()};
+                        result.Add(parameter);
                     }
                     string name = SerialNumber + "_" + CBaseEntity.Model.Value + "_Калибровочные данные.xlsx";
                     string path = _filesEntities.CFolderPickerResult.Result.Folder.Path + "\\" + name;
-                    List<List<string>> result = new List<List<string>>() { data, ids, titles, value };
-                    _excelService.SetCellsValue(path, _excelData.DataMatrixSheet, "A4", result);
+                    _excelService.SetCellsValue(path, _excelData.DataMatrixSheet, "A1", result);
                     SystemMessage = "Отчет " + name + " успешно сформирован";
                 }
                 catch (Exception ex)
@@ -987,9 +1047,9 @@ namespace Android_Silver.ViewModels
                 ButtonsEnabled = true;
                 return;
             }
-            if (!_calibrationEntity.DataSended)
+            if (!CCalibrationEntity.DataSended)
             {
-                switch (_calibrationEntity.DefaultSendStep)
+                switch (CCalibrationEntity.DefaultSendStep)
                 {
                     case 0:
                         {
@@ -1014,7 +1074,7 @@ namespace Android_Silver.ViewModels
                             int[] data = { sFanFlow,eFanFlow, CFBs.CFans.LowLimitBan,CFBs.CFans.HighLimitBan,CFBs.CFans.PressureFailureDelay,
                             CFBs.CFans.FanFailureDelay,decrFanConfig};
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_FAN_SETTINGS_ADDR, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 1:
@@ -1100,7 +1160,7 @@ namespace Android_Silver.ViewModels
                             }
                             int[] data = { ET1, ET2, OUT1, OUT2, AR1, AR2, AR3, ehConfig, recupConfig, eFanConfig, thermostatConfig };
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CONFIG_SETTINGS_ADDR, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 2:
@@ -1125,7 +1185,7 @@ namespace Android_Silver.ViewModels
                             int tEffSP = ReturnRoundedData(CFBs.CRecup.TEffSP.Value, CFBs.CRecup.TEffSP.NumChr);
                             int[] data = { reductKoef, tEffSP, CFBs.CRecup.EffFailValue, CFBs.CRecup.EffFailDelay, maxHz };
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_RECUP_SETTINGS_ADDR + 2, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 3:
@@ -1179,7 +1239,7 @@ namespace Android_Silver.ViewModels
                             }
                             int[] data = { fanControlType, 0, 0, 0, 0, 0, 0, 0, 0, 0, CFBs.ThmSps.ITaReg.Value, kPolKoef, bPolKoef, kClKoef, bClKoef };
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_THM_SETTINGS_ADDR, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 4:
@@ -1306,7 +1366,7 @@ namespace Android_Silver.ViewModels
                                 sFanSpMax, eFanSpMax, tempSpMax, ehThreshholdMax,0,0,
                                 sFanSpKitchen, eFanSpKitchen, tempSpKitchen,ehThreshholdKitchen };
                             CTcpClientService.SendCommandToServer(33, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 5:
@@ -1518,7 +1578,7 @@ namespace Android_Silver.ViewModels
                             eDeltaCalibrate0,eDeltaCalibrate1,eDeltaCalibrate2,eDeltaCalibrate3,eDeltaCalibrate4,eDeltaCalibrate5,eDeltaCalibrate6,
                             eFlowCalibrate0,eFlowCalibrate1,eFlowCalibrate2,eFlowCalibrate3,eFlowCalibrate4,eFlowCalibrate5,eFlowCalibrate6};
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_CALIBRATE_THM_ADDR + 6, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 6:
@@ -1822,7 +1882,7 @@ namespace Android_Silver.ViewModels
                             iStart2,iCont2,kp2,ki2,iStart3,iCont3,kp3,ki3,iStart4,iCont4,kp4,ki4,iStart5,iCont5,kp5,ki5,
                             iStart6,iCont6,kp6,ki6,iStart7,iCont7,kp7,ki7,iStart8,iCont8,kp8,ki8,iStart9,iCont9,kp9,ki9,};
                             CTcpClientService.SendCommandToServer(_menuEntities.ETH_RECUP_CURRENTSETTINGS_ADDR, data);
-                            _calibrationEntity.DataSended = true;
+                            CCalibrationEntity.DataSended = true;
                         }
                         break;
                     case 7:
@@ -1896,20 +1956,20 @@ namespace Android_Silver.ViewModels
 
         private int SetStep()
         {
-            if (_calibrationEntity.DataSended)
+            if (CCalibrationEntity.DataSended)
             {
-                _calibrationEntity.TimerCounter++;
-                if (!_calibrationEntity.TimerInLimits())
+                CCalibrationEntity.TimerCounter++;
+                if (!CCalibrationEntity.TimerInLimits())
                 {
                     return 2;
                 }
-                if (_calibrationEntity.DataRecieved)
+                if (CCalibrationEntity.DataRecieved)
                 {
 
-                    _calibrationEntity.DefaultSendStep++;
-                    _calibrationEntity.ResetTimers();
-                    _calibrationEntity.DataSended = false;
-                    _calibrationEntity.DataRecieved = false;
+                    CCalibrationEntity.DefaultSendStep++;
+                    CCalibrationEntity.ResetTimers();
+                    CCalibrationEntity.DataSended = false;
+                    CCalibrationEntity.DataRecieved = false;
                     return 0;
                 }
             }
