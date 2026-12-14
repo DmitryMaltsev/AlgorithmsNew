@@ -263,11 +263,19 @@ namespace Android_Silver.ViewModels
                 SetBaseDatasValue(baseData);
                 SystemMessage = "Файл '" + _excelData.CalibrateName + "' успешно загружен";
             }
+            else
+            {
+                SystemMessage = message;
+            }
             (baseData, message) = GetDataFromExcel(true, sheet: _excelData.NameSheet, range: _excelData.NamesRange);
             if (message == "ok")
             {
                 SetNamesValue(baseData);
                 SystemMessage = "Файл '" + _excelData.CalibrateName + "' успешно загружен";
+            }
+            else
+            {
+                SystemMessage = message;
             }
         }
 
@@ -373,7 +381,6 @@ namespace Android_Silver.ViewModels
             _filesEntities.FileIsReading = true;
             _calibrateSettingsTimer.Start();
         }
-
         private void ExecuteFindReportPath(object obj)
         {
             var pickOptions = new PickOptions
@@ -389,8 +396,6 @@ namespace Android_Silver.ViewModels
             _filesEntities.FileIsReading = true;
             _reportResultTimer.Start();
         }
-
-
         private void ExecuteCreateReport(object obj)
         {
             PickOptions pickOptions = new PickOptions
@@ -407,9 +412,6 @@ namespace Android_Silver.ViewModels
             _createReportTimer.Start();
 
         }
-
-
-
         private void ExecuteSendEHeater(object obj)
         {
             _calibrationEntity.Reset();
@@ -754,8 +756,8 @@ namespace Android_Silver.ViewModels
                     case 0:
                         {
                             List<float> tempsList = new List<float>();
-                            if (CFBs.CInputsOutputs.ET1.Value == 1 || CFBs.CInputsOutputs.ET1.Value == 2
-                                || CFBs.CInputsOutputs.ET2.Value == 1 || CFBs.CInputsOutputs.ET2.Value == 2)
+                            if (CFBs.CEConfig.ET1 == 1 || CFBs.CEConfig.ET1 == 2
+                                || CFBs.CEConfig.ET2 == 1 || CFBs.CEConfig.ET2 == 2)
                                 tempsList.Add(CFBs.CSensors.ReturnTemp.Value.Value);
                             if (CFBs.CEConfig.FanExhaustConfig == 1)
                             {
@@ -975,7 +977,6 @@ namespace Android_Silver.ViewModels
                 }
             }
         }
-
         private void _sendTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_sendTimer.Enabled)

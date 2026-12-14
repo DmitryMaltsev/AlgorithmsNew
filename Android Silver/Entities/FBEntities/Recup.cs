@@ -96,7 +96,6 @@ namespace Android_Silver.Entities.FBEntities
             I_Cont = new FloatValue(0, 4, 1);
             Kp = new FloatValue(0, 100, 2);
             Ki = new FloatValue(0, 100, 2);
-         
         }
     }
 }
