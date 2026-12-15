@@ -6,11 +6,8 @@ using Android_Silver.Entities.MQTT;
 using Android_Silver.Entities.Visual;
 using Android_Silver.Entities.Visual.Menus;
 using Android_Silver.ViewModels;
-
 using DocumentFormat.OpenXml.Drawing.Diagrams;
-
 using Microsoft.Maui.Controls;
-
 using System.Net.Sockets;
 using System.Text;
 using System.Threading.Tasks;

@@ -8,6 +8,7 @@ using Android_Silver.Entities.Visual.Menus;
 
 using System.Collections;
 
+
 namespace Android_Silver.Services
 {
     public class ReadWriteService
@@ -122,6 +123,14 @@ namespace Android_Silver.Services
             if (startAddr == 16)
             {
                 _fbs.CEHSetPoints.CPower = (ushort)(value[startIndex++] << 8 | value[startIndex++]);
+                if (_fbs.CEConfig.EHeaterConfig > 0 && _fbs.CEHSetPoints.CPower > 0)
+                {
+                    _calibrationEntity.EHStep1Checked = true;
+                }
+                if (_fbs.CEConfig.EHeaterConfig == 2 && _fbs.CEHSetPoints.CPower > 57)
+                {
+                    _calibrationEntity.EHStep2Checked = true;
+                }
                 return startIndex;
             }
             if (startAddr == 17)
@@ -1528,7 +1537,6 @@ namespace Android_Silver.Services
                     _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CVal = _fbs.CEHSetPoints.ThermostatAlarmCounter;
                     _menusEntities.StartMenuCollection[5].StrSetsCollection[5].CValString = _fbs.CEHSetPoints.ThermostatAlarmCounter.ToString();
                 }
-
                 return startIndex;
             }
             if (startAddr > _menusEntities.ETH_EH_SETTINGS_ADDR + 5 && startAddr < _menusEntities.ETH_FREON_SETTINGS_ADDR)

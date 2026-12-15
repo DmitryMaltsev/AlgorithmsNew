@@ -19,6 +19,18 @@ namespace Android_Silver.ViewModels
     public class CalibrationPageViewModel : BindableBase
     {
         #region Rising properties
+        private string _ehName;
+
+        public string EHName
+        {
+            get { return _ehName; }
+            set
+            {
+                _ehName = value;
+                OnPropertyChanged(nameof(EHName));
+            }
+        }
+
 
         private bool _buttonsEnabled = true;
 
@@ -172,10 +184,10 @@ namespace Android_Silver.ViewModels
         private MenusEntities _menuEntities { get; set; }
         public FBs CFBs { get; set; }
         private FilesEntities _filesEntities { get; set; }
-        public CalibrationEntity CCalibrationEntity { get; set; }       
+        public CalibrationEntity CCalibrationEntity { get; set; }
         private OxyplotService _oxyPlotService { get; set; }
         private ExcelData _excelData { get; set; }
-
+        EthernetEntities _ethernetEntities { get; set; }
 
         System.Timers.Timer _sendTimer;
         System.Timers.Timer _taTimer;
@@ -187,7 +199,7 @@ namespace Android_Silver.ViewModels
         private IDispatcherTimer _calibrateSettingsTimer { get; set; }
         private IDispatcherTimer _reportResultTimer { get; set; }
         private IDispatcherTimer _createReportTimer { get; set; }
-
+        private IDispatcherTimer _defaultTimer { get; set; }
 
         public CalibrationPageViewModel()
         {
@@ -213,6 +225,7 @@ namespace Android_Silver.ViewModels
             _filesEntities = DIContainer.Resolve<FilesEntities>();
             _oxyPlotService = DIContainer.Resolve<OxyplotService>();
             _excelData = DIContainer.Resolve<ExcelData>();
+            _ethernetEntities = DIContainer.Resolve<EthernetEntities>();
             GetCalibrateSettingsValues();
             CTcpClientService.ClientDisconnected -= ClientDisconnectedCallback;
             CTcpClientService.ClientDisconnected += ClientDisconnectedCallback;
@@ -231,12 +244,21 @@ namespace Android_Silver.ViewModels
             _eHeaterTimer.Elapsed += _eHeaterTimer_Elapsed;
             _resetDefaultTimer = new System.Timers.Timer(1000);
             _resetDefaultTimer.Elapsed += _resetDefaultTimer_Elapsed;
+            _defaultTimer = Dispatcher.GetForCurrentThread().CreateTimer();
+            _defaultTimer.Interval = TimeSpan.FromSeconds(2);
+            _defaultTimer.Tick -= _defaultTimer_Tick;
+            _defaultTimer.Tick += _defaultTimer_Tick;
+            _defaultTimer.Start();
             #endregion
             CPlotModel = _oxyPlotService.CreatePlot();
             CFBs.SupCalibrateThm.CalibrateEndedAction -= CalibratedActionCallback;
             CFBs.SupCalibrateThm.CalibrateEndedAction += CalibratedActionCallback;
+            //Сброс флагов  ступеней проверки
             CCalibrationEntity.ResetIsChecked();
+
         }
+
+
 
         public void SetActivePageIfNeed()
         {
@@ -277,8 +299,6 @@ namespace Android_Silver.ViewModels
                 SystemMessage = message;
             }
         }
-
-
 
         private void GetReportDataValue(List<List<string>> reportsData)
         {
@@ -339,6 +359,7 @@ namespace Android_Silver.ViewModels
             }
             return baseEntity;
         }
+
         void SetNamesValue(List<List<string>> data)
         {
             InspectorNames.Clear();
@@ -385,10 +406,12 @@ namespace Android_Silver.ViewModels
                         SystemMessage = "Элемент с индексом" + j + "не найден. Ошибка сохранения калибровочных данных вытяжки";
                         return;
                     }
+
                 }
 
                 _oxyPlotService.SetPointsByIndex(CPlotModel, 1, CFBs.SupCalibrateThm.DeltaHCalibrates, 6);
                 _oxyPlotService.SetPointsByIndex(CPlotModel, 3, CFBs.ExhaustCalibrateThm.DeltaHCalibrates, 6);
+                CCalibrationEntity.CalibrateChecked = true;
                 SystemMessage = "Калибровка окончена. Тпр1=" + CFBs.SupCalibrateThm.DeltaHCalibrates[1] +
                 ", Тпр2=" + CFBs.SupCalibrateThm.DeltaHCalibrates[2] +
                 ", Тпр3=" + CFBs.SupCalibrateThm.DeltaHCalibrates[3] +
@@ -549,6 +572,36 @@ namespace Android_Silver.ViewModels
         #endregion
 
         #region Timers callback
+        private void _defaultTimer_Tick(object sender, EventArgs e)
+        {
+            _defaultTimer.Stop();
+            CCalibrationEntity.EHStep1Enabled = CFBs.CEConfig.EHeaterConfig > 0 && CActivePagesEntities.IsBaseSettingsPage;
+            CCalibrationEntity.EHStep2Enabled = CFBs.CEConfig.EHeaterConfig > 1 && CActivePagesEntities.IsBaseSettingsPage;
+            CCalibrationEntity.Thermostat150Enabled = CFBs.CEConfig.EHeaterConfig > 0 && CActivePagesEntities.IsBaseSettingsPage;
+            CCalibrationEntity.Thermostat90Enabled = CFBs.CEConfig.ThermostatAlarmConfig > 0 && CActivePagesEntities.IsBaseSettingsPage;
+
+            if (_ethernetEntities.IsConnected)
+            {
+                CCalibrationEntity.Thermostat150Checked = CFBs.CAlarms.IsEHAlarm() ? true : CCalibrationEntity.Thermostat150Checked;
+                #region 90 checked
+                bool isChecked = CFBs.CEHSetPoints.ThermostatAlarmCounter > 0;
+                CCalibrationEntity.Thermostat90Checked = isChecked ? true : CCalibrationEntity.Thermostat90Checked;
+                #endregion
+                if (CFBs.CEConfig.EHeaterConfig == 0)
+                    EHName = "Нет эл калорифера";
+                if (CFBs.CEConfig.EHeaterConfig == 1)
+                    EHName ="Эл кал 1 ступень";
+                if (CFBs.CEConfig.EHeaterConfig == 2)
+                    EHName = "Эл кал 2 ступени";
+            }
+            else
+            {
+                CFBs.CEHSetPoints.CPower = 0;
+                CFBs.CEHSetPoints.ThermostatAlarmCounter = 0;
+                CFBs.CAlarms.ResetAlarms();
+            }
+            _defaultTimer.Start();
+        }
         private void _eHeaterTimer_Elapsed(object sender, ElapsedEventArgs e)
         {
             if (_eHeaterTimer.Enabled)
@@ -731,6 +784,8 @@ namespace Android_Silver.ViewModels
                         {
                             SystemMessage = "Вентиляторы в работе";
                             ButtonsEnabled = true;
+                            CCalibrationEntity.SFanChecked = true;
+                            CCalibrationEntity.EFanChecked = true;
                             return;
                         }
                 }
@@ -891,6 +946,9 @@ namespace Android_Silver.ViewModels
                         {
                             SystemMessage = "Результат: Макс дельта=" + CCalibrationEntity.TDelta + ". Дельта Ta1=" + CCalibrationEntity.STaDelta.ToString()
                                 + ". Дельта Та2=" + CCalibrationEntity.ETaDelta.ToString();
+                            CCalibrationEntity.Ta1Checked = true;
+                            CCalibrationEntity.Ta2Checked = true;
+                            CCalibrationEntity.RecupChecked = true;
                             ButtonsEnabled = true;
                             return;
                         }
@@ -976,7 +1034,6 @@ namespace Android_Silver.ViewModels
             {
                 try
                 {
-
                     List<string> header = new List<string>() { "ID", "Наименование", "Значение" };
                     List<string> serNum = new List<string>() { "0", "Серийный номер", SerialNumber };
                     List<string> data = new List<string>() { "0", "Дата сохранения", DateTime.Now.ToString() };
@@ -993,7 +1050,7 @@ namespace Android_Silver.ViewModels
                     check = CFBs.CEConfig.Recup > 0 ? check : -1;
                     List<string> recupChecked = new List<string>() { "0", "Рекуператор проверен", check.ToString() };
                     check = CCalibrationEntity.SFanChecked ? 1 : 0;
-                    List<string> sFanChecked = new List<string>() { "0", "Вент вытяжки проверен", check.ToString() };
+                    List<string> sFanChecked = new List<string>() { "0", "Вент притока проверен", check.ToString() };
                     check = CCalibrationEntity.EFanChecked ? 1 : 0;
                     check = CFBs.CEConfig.FanExhaustConfig > 0 ? check : -1;
                     List<string> eFanChecked = new List<string>() { "0", "Вент вытяжки проверен", check.ToString() };
@@ -1006,7 +1063,7 @@ namespace Android_Silver.ViewModels
                     check = CFBs.CEConfig.EHeaterConfig > 1 ? check : -1;
                     List<string> eh2Cheked = new List<string>() { "0", "Эл кал ступень 2 проверена", check.ToString() };
                     check = CCalibrationEntity.Thermostat90Checked ? 1 : 0;
-                    check = CFBs.CEConfig.ThermostatAlarmConfig > 1 ? check : -1;
+                    check = CFBs.CEConfig.ThermostatAlarmConfig > 0 ? check : -1;
                     List<string> th90Cheked = new List<string>() { "0", "Термоатат 90 проверен", check.ToString() };
                     check = CCalibrationEntity.Thermostat150Checked ? 1 : 0;
                     check = CFBs.CEConfig.EHeaterConfig > 0 ? check : -1;

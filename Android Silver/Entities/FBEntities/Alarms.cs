@@ -146,13 +146,26 @@ namespace Android_Silver.Entities.FBEntities
             }
         }
 
+        public bool IsEHAlarm()
+        {
+            if(_bitArray1!=null)
+            return _bitArray1[12];
+            return false;
+        }
+
+        public void ResetAlarms()
+        {
+            _bitArray1 = null;
+            _bitArray2 = null;
+        }
+
         private void BitsToCollection(BitArray bits, int num)
         {
             int addVal = num == 0 ? 0 : 16;
             MainThread.BeginInvokeOnMainThread(() =>
             {
-                if(num==0)
-                AlarmsCollection.Clear();
+                if (num == 0)
+                    AlarmsCollection.Clear();
                 for (int i = 0; i < bits.Count; i++)
                 {
                     if (bits[i] == true)

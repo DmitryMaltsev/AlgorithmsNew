@@ -22,7 +22,7 @@ namespace Android_Silver.Entities
 
 
         #region Rising Property
-        private bool _ehStep1Checked;
+        private bool _ehStep1Checked=false;
         public bool EHStep1Checked
         {
             get { return _ehStep1Checked; }
@@ -32,8 +32,19 @@ namespace Android_Silver.Entities
                 OnPropertyChanged(nameof(EHStep1Checked));
             }
         }
-        private bool _ehStep2Checked;
+        private bool _ehStep1Enabled=false;
 
+        public bool EHStep1Enabled
+        {
+            get { return _ehStep1Enabled; }
+            set
+            {
+                _ehStep1Enabled = value;
+                OnPropertyChanged(nameof(EHStep1Enabled));
+            }
+        }
+
+        private bool _ehStep2Checked = false;
         public bool EHStep2Checked
         {
             get { return _ehStep2Checked; }
@@ -43,6 +54,19 @@ namespace Android_Silver.Entities
                 OnPropertyChanged(nameof(EHStep2Checked));
             }
         }
+
+        private bool _ehStep2Enabled = false;
+
+        public bool EHStep2Enabled
+        {
+            get { return _ehStep2Enabled; }
+            set
+            {
+                _ehStep2Enabled = value;
+                OnPropertyChanged(nameof(EHStep2Enabled));
+            }
+        }
+
 
         private bool _thermostat90Checked;
         public bool Thermostat90Checked
@@ -55,6 +79,19 @@ namespace Android_Silver.Entities
             }
         }
 
+        private bool _thermostat90Enabled;
+
+        public bool Thermostat90Enabled
+        {
+            get { return _thermostat90Enabled; }
+            set
+            {
+                _thermostat90Enabled = value;
+                OnPropertyChanged(nameof(Thermostat90Enabled));
+            }
+        }
+
+
         private bool _thermostat150Checked;
         public bool Thermostat150Checked
         {
@@ -65,6 +102,19 @@ namespace Android_Silver.Entities
                 OnPropertyChanged(nameof(Thermostat150Checked));
             }
         }
+
+        private bool _thermostat150Enabled;
+
+        public bool Thermostat150Enabled
+        {
+            get { return _thermostat150Enabled; }
+            set
+            {
+                _thermostat150Enabled = value;
+                OnPropertyChanged(nameof(Thermostat150Enabled));
+            }
+        }
+
         #endregion
 
 
@@ -107,7 +157,7 @@ namespace Android_Silver.Entities
             EHStep1Checked = false;
             EHStep2Checked = false;
             Thermostat90Checked = false;
-            _thermostat150Checked = false;
+            Thermostat150Checked = false;
         }
 
         internal bool TimerInLimits()
